@@ -42,7 +42,7 @@ interface AppState {
   setCurrentOrder: (order: Order | null) => void;
   
   setEkycData: (data: EKYCData | null) => void;
-  setEkycStep: (step: EKYCData['idType'] | 'front_photo' | 'back_photo' | 'portrait' | 'verification' | 'complete') => void;
+  setEkycStep: (step: 'id_type' | 'front_photo' | 'back_photo' | 'portrait' | 'verification' | 'complete') => void;
   
   setCurrentScreen: (screen: AppState['currentScreen']) => void;
   setLoading: (loading: boolean) => void;

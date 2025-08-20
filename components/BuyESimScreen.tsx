@@ -1,18 +1,16 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { phoneNumberAPI, packageAPI, limitAPI } from '@/services/api';
 import { PhoneNumber, Package } from '@/types';
-import { formatCurrency, formatPhoneNumber, isValidPhoneNumber } from '@/lib/utils';
+import { formatCurrency, formatPhoneNumber } from '@/lib/utils';
 import { 
   ArrowLeft, 
   Search, 
-  Clock, 
   Package as PackageIcon,
   CheckCircle,
-  Loader2,
-  HelpCircle
+  Loader2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import DeviceCheckModal from './DeviceCheckModal';
@@ -33,8 +31,7 @@ export default function BuyESimScreen() {
     getTotalAmount,
     getDailyPurchaseCount,
     getPendingOrdersCount,
-    setLoading,
-    setError
+    setLoading
   } = useAppStore();
 
   const [showDeviceCheck, setShowDeviceCheck] = useState(false);
@@ -45,19 +42,7 @@ export default function BuyESimScreen() {
   const [isSearching, setIsSearching] = useState(false);
   const [showAllNumbers, setShowAllNumbers] = useState(false);
 
-  // Load initial data
-  useEffect(() => {
-    loadInitialData();
-  }, []);
-
-  // Check device compatibility for first-time users
-  useEffect(() => {
-    if (isFirstTimeAccess && !deviceCheck) {
-      setShowDeviceCheck(true);
-    }
-  }, [isFirstTimeAccess, deviceCheck]);
-
-  const loadInitialData = async () => {
+  const loadInitialData = useCallback(async () => {
     setLoading(true);
     try {
       const [numbers, packagesData] = await Promise.all([
@@ -73,7 +58,19 @@ export default function BuyESimScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading, setPhoneNumbers, setPackages]);
+
+  // Load initial data
+  useEffect(() => {
+    loadInitialData();
+  }, [loadInitialData]);
+
+  // Check device compatibility for first-time users
+  useEffect(() => {
+    if (isFirstTimeAccess && !deviceCheck) {
+      setShowDeviceCheck(true);
+    }
+  }, [isFirstTimeAccess, deviceCheck]);
 
   const handleSearch = async () => {
     if (!searchTerm.trim() && minPrice === 1 && maxPrice === 1000) {
@@ -164,7 +161,7 @@ export default function BuyESimScreen() {
     })).sort((a, b) => a.group - b.group);
   };
 
-  const allNumbers = showAllNumbers ? phoneNumbers : getRecommendedNumbers();
+
 
   return (
     <div className="min-h-screen bg-gray-50">

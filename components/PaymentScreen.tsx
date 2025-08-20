@@ -1,14 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { orderAPI, paymentAPI, phoneNumberAPI, simAPI } from '@/services/api';
 import { Order } from '@/types';
-import { formatCurrency, generateOrderCode } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
 import { 
   ArrowLeft, 
   CreditCard, 
-  Lock, 
   CheckCircle, 
   XCircle, 
   Loader2,
@@ -41,13 +40,7 @@ export default function PaymentScreen() {
   const [qrCode, setQrCode] = useState<string>('');
   const [error, setError] = useState<string>('');
 
-  useEffect(() => {
-    if (currentStep === 'creating') {
-      handleCreateOrder();
-    }
-  }, [currentStep]);
-
-  const handleCreateOrder = async () => {
+  const handleCreateOrder = useCallback(async () => {
     if (!selectedPhoneNumber || !ekycData) {
       toast.error('Missing required information');
       setCurrentScreen('buy_esim');
@@ -83,7 +76,13 @@ export default function PaymentScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedPhoneNumber, selectedPackage, ekycData, setLoading, setCurrentScreen, addOrder, setCurrentOrder, getTotalAmount, setError]);
+
+  useEffect(() => {
+    if (currentStep === 'creating') {
+      handleCreateOrder();
+    }
+  }, [currentStep, handleCreateOrder]);
 
   const handlePayment = async () => {
     if (!order) return;
@@ -255,7 +254,7 @@ export default function PaymentScreen() {
               <CheckCircle className="w-8 h-8 text-green-600" />
             </div>
             <h2 className="text-xl font-semibold text-gray-900 mb-2">Payment Successful!</h2>
-            <p className="text-gray-600 mb-6">Your eSIM is ready. Here's your QR code:</p>
+            <p className="text-gray-600 mb-6">Your eSIM is ready. Here&apos;s your QR code:</p>
 
             {qrCode && (
               <div className="mb-6">
@@ -292,7 +291,7 @@ export default function PaymentScreen() {
               <h3 className="font-medium text-blue-900 mb-2">How to install eSIM:</h3>
               <ol className="text-sm text-blue-800 space-y-1 text-left">
                 <li>1. Go to Settings &gt; Cellular/Mobile Data</li>
-                <li>2. Tap "Add Cellular Plan" or "Add eSIM"</li>
+                <li>2. Tap &quot;Add Cellular Plan&quot; or &quot;Add eSIM&quot;</li>
                 <li>3. Scan the QR code above</li>
                 <li>4. Follow the on-screen instructions</li>
               </ol>

@@ -3,12 +3,11 @@
 import { useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { CheckCircle, Smartphone, Package, CreditCard } from 'lucide-react';
-import { cn } from '@/lib/utils';
 
 export default function HomeScreen() {
   const { setCurrentScreen, isFirstTimeAccess, setFirstTimeAccess } = useAppStore();
   const [showTerms, setShowTerms] = useState(false);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+
 
   const handleMetfoneService = () => {
     if (isFirstTimeAccess) {
@@ -19,7 +18,6 @@ export default function HomeScreen() {
   };
 
   const handleAcceptTerms = () => {
-    setAcceptedTerms(true);
     setFirstTimeAccess(false);
     setShowTerms(false);
     setCurrentScreen('buy_esim');

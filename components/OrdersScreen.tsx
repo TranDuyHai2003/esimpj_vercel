@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { orderAPI } from '@/services/api';
 import { Order, OrderFilters } from '@/types';
@@ -11,7 +11,6 @@ import {
   Filter, 
   Download, 
   Share2, 
-  QrCode,
   Clock,
   CheckCircle,
   XCircle,
@@ -22,7 +21,7 @@ import {
 import toast from 'react-hot-toast';
 
 export default function OrdersScreen() {
-  const { setCurrentScreen, orders, setLoading } = useAppStore();
+  const { setCurrentScreen, orders } = useAppStore();
   
   const [filteredOrders, setFilteredOrders] = useState<Order[]>([]);
   const [showFilters, setShowFilters] = useState(false);
@@ -35,29 +34,7 @@ export default function OrdersScreen() {
     phoneNumber: ''
   });
 
-  useEffect(() => {
-    loadOrders();
-  }, []);
-
-  useEffect(() => {
-    applyFilters();
-  }, [orders, filters]);
-
-  const loadOrders = async () => {
-    setIsLoading(true);
-    try {
-      const userOrders = await orderAPI.getUserOrders();
-      // Note: In a real app, you'd update the store with these orders
-      // For now, we'll use the mock data from the store
-    } catch (error) {
-      console.error('Failed to load orders:', error);
-      toast.error('Failed to load orders');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const applyFilters = () => {
+  const applyFilters = useCallback(() => {
     let filtered = [...orders];
 
     // Filter by date range
@@ -86,6 +63,28 @@ export default function OrdersScreen() {
     }
 
     setFilteredOrders(filtered);
+  }, [orders, filters]);
+
+  useEffect(() => {
+    loadOrders();
+  }, []);
+
+  useEffect(() => {
+    applyFilters();
+  }, [orders, filters, applyFilters]);
+
+  const loadOrders = async () => {
+    setIsLoading(true);
+    try {
+      await orderAPI.getUserOrders();
+      // Note: In a real app, you'd update the store with these orders
+      // For now, we'll use the mock data from the store
+    } catch (error) {
+      console.error('Failed to load orders:', error);
+      toast.error('Failed to load orders');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSearch = () => {

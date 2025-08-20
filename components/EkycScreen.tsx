@@ -7,7 +7,6 @@ import { EKYCData } from '@/types';
 import { 
   ArrowLeft, 
   Camera, 
-  RotateCcw, 
   CheckCircle, 
   XCircle, 
   Loader2,
@@ -21,7 +20,7 @@ export default function EkycScreen() {
   const {
     setCurrentScreen,
     ekycStep,
-    ekycData,
+
     setEkycStep,
     setEkycData,
     selectedPhoneNumber,
@@ -149,7 +148,7 @@ export default function EkycScreen() {
   };
 
   const handleRetry = () => {
-    setEkycStep('id_type' as any);
+    setEkycStep('id_type');
     setFrontImage('');
     setBackImage('');
     setPortraitImage('');

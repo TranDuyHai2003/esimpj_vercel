@@ -13,7 +13,7 @@ interface DeviceCheckModalProps {
 }
 
 export default function DeviceCheckModal({ isOpen, onClose, onContinue }: DeviceCheckModalProps) {
-  const { setDeviceCheck, setLoading } = useAppStore();
+  const { setDeviceCheck } = useAppStore();
   const [deviceModel, setDeviceModel] = useState('');
   const [isChecking, setIsChecking] = useState(false);
   const [checkResult, setCheckResult] = useState<{
@@ -157,7 +157,7 @@ export default function DeviceCheckModal({ isOpen, onClose, onContinue }: Device
           {/* Help Text */}
           <div className="mt-4 text-center">
             <p className="text-xs text-gray-500">
-              Most modern smartphones support eSIM. If you're unsure, you can continue and we'll guide you through the process.
+              Most modern smartphones support eSIM. If you&apos;re unsure, you can continue and we&apos;ll guide you through the process.
             </p>
           </div>
         </div>
