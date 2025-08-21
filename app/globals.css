@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+
+input[type="range"].custom-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  width: 100%;
+  /* Make the input track transparent to pointer events */
+  pointer-events: none;
+}
+
+/* Thumb styles for Chrome, Safari, Opera, and Edge */
+input[type="range"].custom-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  width: 18px;
+  background-color: #fff;
+  border-radius: 50%;
+  border: 2px solid #718096;
+  /* gray-600 */
+  position: relative;
+  z-index: 20;
+  /* Make ONLY the thumb clickable */
+  pointer-events: auto;
+}
+
+/* Thumb styles for Firefox */
+input[type="range"].custom-slider::-moz-range-thumb {
+  height: 18px;
+  width: 18px;
+  background-color: #fff;
+  border-radius: 50%;
+  border: 2px solid #718096;
+  /* gray-600 */
+  /* Make ONLY the thumb clickable */
+  pointer-events: auto;
+}
