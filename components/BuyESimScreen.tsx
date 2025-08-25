@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react"; // Thêm useRef
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { phoneNumberAPI, packageAPI, limitAPI } from "@/services/api";
 import { PhoneNumber, Package } from "@/types";
-import { formatCurrency, formatPhoneNumber } from "@/lib/utils";
+import { formatPhoneNumber } from "@/lib/utils";
 import {
   ArrowLeft,
   Info,
@@ -12,16 +12,22 @@ import {
   CheckCircle,
   Loader2,
   ChevronDown,
-  ChevronLeft, // Thêm icon
-  ChevronRight, // Thêm icon
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import DeviceCheckModal from "./DeviceCheckModal";
+import styles from "./styles/BuyESimScreen.module.scss";
+import ClipboardSearchIcon from "./public/icons/ClipboardSearchIcon";
 
-// Component for "Buy Metfone eSIM" tab content
+const cx = (...classNames: (string | boolean | undefined)[]) =>
+  classNames.filter(Boolean).join(" ");
+
 const BuyEsimTabContent = () => {
   const {
     setCurrentScreen,
+    setEkycStep,
+    setEkycData,
     phoneNumbers,
     packages,
     selectedPhoneNumber,
@@ -37,24 +43,36 @@ const BuyEsimTabContent = () => {
   const [searchResults, setSearchResults] = useState<PhoneNumber[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showAllNumbers, setShowAllNumbers] = useState(false);
-  const packagesScrollRef = useRef<HTMLDivElement>(null); // Tạo ref cho vùng cuộn
+  const [hasSearched, setHasSearched] = useState(false);
+  const packagesScrollRef = useRef<HTMLDivElement>(null);
+  const [searchTermError, setSearchTermError] = useState<string | null>(null);
+
+  const handleSearchTermChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchTerm(value); // Update state to show user's input
+
+    // Regular expression to check if the value contains only numbers
+    if (!/^[0-9]*$/.test(value)) {
+      setSearchTermError("Number only required");
+    } else {
+      setSearchTermError(null); // Clear error if input is valid
+    }
+  };
 
   const handleSearch = async () => {
     setIsSearching(true);
+
     try {
       const results = await phoneNumberAPI.search({
         searchTerm: searchTerm.trim(),
         minPrice,
         maxPrice,
       });
+
+      setSearchResults(results.slice(0, 30));
+
       if (results.length === 0) {
-        toast.error(
-          "Could not found phone number is similar to your searching phone number."
-        );
-        const randomResults = await phoneNumberAPI.getRecommended();
-        setSearchResults(randomResults.slice(0, 30));
-      } else {
-        setSearchResults(results.slice(0, 30));
+        toast.error("Could not find a phone number similar to your search.");
       }
     } catch (error) {
       console.error("Search error:", error);
@@ -62,6 +80,7 @@ const BuyEsimTabContent = () => {
       setSearchResults([]);
     } finally {
       setIsSearching(false);
+      setHasSearched(true); // <<< THÊM DÒNG NÀY VÀO ĐÂY
     }
   };
 
@@ -89,6 +108,8 @@ const BuyEsimTabContent = () => {
         );
         return;
       }
+      setEkycData(null);
+      setEkycStep("id_type");
       setCurrentScreen("ekyc");
     } catch (error) {
       console.error("Limit check error:", error);
@@ -97,57 +118,89 @@ const BuyEsimTabContent = () => {
   };
 
   const handlePackageScroll = (direction: "left" | "right") => {
-    if (packagesScrollRef.current) {
-      const container = packagesScrollRef.current;
-      const firstItem = container.children[0] as HTMLElement;
-      if (!firstItem) return;
+    if (!packagesScrollRef.current) return;
 
-      // Scroll by the width of two items + gap
-      const itemWidth = firstItem.offsetWidth;
-      const gap = parseInt(getComputedStyle(container).gap);
-      const scrollAmount = itemWidth * 2 + gap;
+    const container = packagesScrollRef.current;
+    const containerWidth = container.offsetWidth;
+    const scrollLeft = container.scrollLeft;
+    const scrollWidth = container.scrollWidth;
 
-      container.scrollBy({
-        left: direction === "left" ? -scrollAmount : scrollAmount,
+    // Calculate card width including gap
+    const firstCard = container.children[0] as HTMLElement;
+    if (!firstCard) return;
+
+    const cardWidth = firstCard.offsetWidth;
+    const gap = parseFloat(getComputedStyle(container).gap) || 12; // 0.75rem = 12px
+    const itemWidth = cardWidth + gap;
+
+    if (direction === "left") {
+      // Scroll left by one item
+      const newScrollLeft = Math.max(0, scrollLeft - itemWidth);
+      container.scrollTo({
+        left: newScrollLeft,
+        behavior: "smooth",
+      });
+    } else {
+      // Scroll right by one item
+      const maxScrollLeft = scrollWidth - containerWidth;
+      const newScrollLeft = Math.min(maxScrollLeft, scrollLeft + itemWidth);
+      container.scrollTo({
+        left: newScrollLeft,
         behavior: "smooth",
       });
     }
   };
 
-  const displayedNumbers =
-    searchResults.length > 0 ? searchResults : phoneNumbers;
+  const handleSelectPhoneNumber = (number: PhoneNumber) => {
+    if (selectedPhoneNumber?.id === number.id) {
+      selectPhoneNumber(null);
+    } else {
+      selectPhoneNumber(number);
+    }
+  };
+
+  const handleSelectPackage = (pkg: Package) => {
+    if (selectedPackage?.id === pkg.id) {
+      selectPackage(null);
+    } else {
+      selectPackage(pkg);
+    }
+  };
+
+  const displayedNumbers = hasSearched ? searchResults : phoneNumbers;
+  const showEmptyState = hasSearched && searchResults.length === 0;
 
   return (
-    <>
-      {/* Add pb-28 to prevent content from being hidden by the fixed footer */}
-      <div className="px-4 space-y-4 pb-28">
-        {/* Phone Number Search Section */}
-        <div className="bg-white rounded-lg p-4">
-          <p className="text-gray-600 mb-2 text-sm">
+    <div style={{ padding: "0px 15px", maxWidth: "100%", overflowX: "hidden" }}>
+      <div className={styles.buyEsimContent}>
+        <div className={cx(styles.card, styles.searchSection)}>
+          <p className={styles.prompt}>
             Enter the phone number you want to search
           </p>
-          <div className="space-y-4">
-            <div className="flex items-center space-x-2">
+          <div className={styles.searchInputsContainer}>
+            <div className={styles.searchInputWrapper}>
               <input
                 type="text"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={handleSearchTermChange} // Use the new handler
                 placeholder="Enter number"
-                className="flex-1 px-4 py-2 border text-gray-600 border-gray-200 bg-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+                className={styles.searchInput}
               />
               <Cpu className="w-8 h-8 text-yellow-500" />
             </div>
-            <div>
-              <div className=" text-sm mb-1 flex gap-2">
+            {searchTermError && (
+              <p className={styles.inputError}>{searchTermError}</p>
+            )}
+            <div style={{ marginTop: "0.5rem" }}>
+              <div className={styles.priceRangeLabel}>
                 Choose a price range:
-                <p className="text-green-600">${minPrice}</p> to{" "}
-                <p className="text-green-600">${maxPrice}</p>
+                <p className={styles.priceValue}>${minPrice}</p> to{" "}
+                <p className={styles.priceValue}>${maxPrice}</p>
               </div>
-              {/* Custom Range Slider Container */}
-              <div className="relative h-4 flex items-center">
-                <div className="relative w-full h-1 bg-gray-600 rounded-full">
+              <div className={styles.sliderContainer}>
+                <div className={styles.sliderTrack}>
                   <div
-                    className="absolute top-0 bottom-0 bg-gray-600 rounded-full"
+                    className={styles.sliderRange}
                     style={{
                       left: `${(minPrice / 1000) * 100}%`,
                       right: `${100 - (maxPrice / 1000) * 100}%`,
@@ -162,7 +215,7 @@ const BuyEsimTabContent = () => {
                   onChange={(e) =>
                     setMinPrice(Math.min(Number(e.target.value), maxPrice - 1))
                   }
-                  className="absolute w-full h-2 bg-transparent appearance-none cursor-pointer z-10 custom-slider"
+                  className={styles.priceSlider}
                 />
                 <input
                   type="range"
@@ -172,148 +225,148 @@ const BuyEsimTabContent = () => {
                   onChange={(e) =>
                     setMaxPrice(Math.max(Number(e.target.value), minPrice + 1))
                   }
-                  className="absolute w-full h-2 bg-transparent appearance-none cursor-pointer z-10 custom-slider"
+                  className={styles.priceSlider}
                 />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="space-y-3">
+        <div>
           <button
             onClick={handleSearch}
             disabled={isSearching}
-            className="w-full bg-red-600 text-white py-3 rounded-lg hover:bg-red-700 disabled:opacity-50 flex items-center justify-center"
+            className={styles.actionButton}
+            style={{ margin: "10px 0px" }}
           >
-            {isSearching ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              "Search"
-            )}
+            {isSearching ? <Loader2 className={styles.loaderIcon} /> : "Search"}
           </button>
           <button
             onClick={() => setCurrentScreen("orders")}
-            className="w-full bg-red-600 text-white py-3 rounded-lg hover:bg-red-700"
+            className={styles.actionButton}
           >
             My ordered
           </button>
         </div>
 
-        {/* Recommended Numbers / Search Results */}
-        <div className="bg-white rounded-lg p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-lg font-semibold text-gray-800">
+        <div className={styles.numberListSection}>
+          <div
+            className={styles.header}
+            style={{ backgroundColor: "transparent", padding: "10px 0px" }}
+          >
+            <h3 className={styles.title}>
               {searchResults.length > 0
                 ? "Similar available phone number"
                 : "Recommend for you"}
             </h3>
-            <span className="text-sm text-gray-500 whitespace-nowrap">
+            <span className={styles.count}>
               Total: {displayedNumbers.length}
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            {(showAllNumbers
-              ? displayedNumbers
-              : displayedNumbers.slice(0, 6)
-            ).map((number) => (
-              <div
-                key={number.id}
-                onClick={() => selectPhoneNumber(number)}
-                className={`relative p-2 border rounded-lg cursor-pointer text-center transition-all ${
-                  selectedPhoneNumber?.id === number.id
-                    ? "border-red-500 bg-red-50"
-                    : "border-gray-200 hover:border-gray-300"
-                }`}
-              >
-                <div className="flex justify-between items-center pb-2">
-                  <p className="text-[8px] text-gray-500">Phone number</p>
-                  <p className="text-green-600 font-bold text-sm">
-                    ${number.price}
-                  </p>
-                </div>
-                <p className="text-xs flex justify-start text-gray-900">
-                  {formatPhoneNumber(number.number)}
-                </p>
-                {selectedPhoneNumber?.id === number.id && (
-                  <CheckCircle className="w-4 h-4 text-white bg-red-500 rounded-full absolute -top-1 -right-1" />
-                )}
+          {showEmptyState ? (
+            <div className={styles.emptyStateContainer}>
+              <ClipboardSearchIcon className={styles.emptyStateIcon} />
+              <p className={styles.emptyStateText}>
+                Could not found phone number is similar to your searching phone
+                number
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className={styles.numberGrid}>
+                {(showAllNumbers
+                  ? displayedNumbers
+                  : displayedNumbers.slice(0, 6)
+                ).map((number) => (
+                  <div
+                    key={number.id}
+                    onClick={() => handleSelectPhoneNumber(number)}
+                    className={cx(
+                      styles.numberCard,
+                      selectedPhoneNumber?.id === number.id && styles.selected
+                    )}
+                  >
+                    <div className={styles.cardHeader}>
+                      <p className={styles.label}>Phone number</p>
+                      <p className={styles.price}>${number.price}</p>
+                    </div>
+                    <p className={styles.phoneNumber}>
+                      {formatPhoneNumber(number.number)}
+                    </p>
+                    {selectedPhoneNumber?.id === number.id && (
+                      <CheckCircle className={styles.selectedIcon} />
+                    )}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          {displayedNumbers.length > 6 && (
-            <button
-              onClick={() => setShowAllNumbers(!showAllNumbers)}
-              className="w-full mt-3 text-red-600 hover:text-red-700 text-sm font-medium flex items-center justify-center"
-            >
-              {showAllNumbers ? "View Less" : "View all"}
-              <ChevronDown
-                className={`w-4 h-4 ml-1 transition-transform ${
-                  showAllNumbers ? "rotate-180" : ""
-                }`}
-              />
-            </button>
+              {displayedNumbers.length > 6 && (
+                <button
+                  onClick={() => setShowAllNumbers(!showAllNumbers)}
+                  className={styles.viewAllButton}
+                >
+                  {showAllNumbers ? "View Less" : "View all"}
+                  <ChevronDown
+                    className={cx(
+                      styles.chevronIcon,
+                      showAllNumbers && styles.rotated
+                    )}
+                  />
+                </button>
+              )}
+            </>
           )}
         </div>
 
-        {/* Packages */}
-        <div className=" rounded-lg p-4">
-          <h3 className="text-lg font-semibold text-gray-800">Packages</h3>
-          <div className="relative flex items-center">
+        <div className={styles.packagesSection}>
+          <h3 className={styles.title}>Packages</h3>
+          <div className={styles.carousel}>
             <button
               onClick={() => handlePackageScroll("left")}
-              className="absolute left-[-30px] top-1/2 -translate-y-1/2 z-10"
+              className={cx(styles.scrollButton, styles.left)}
             >
-              <ChevronLeft className="w-8 h-8 text-gray-400 hover:text-gray-600" />
+              <ChevronLeft className={styles.icon} />
             </button>
-            <div
-              ref={packagesScrollRef}
-              className="flex gap-3 pt-3 overflow-x-scroll overflow-y-auto scroll-smooth snap-x snap-mandatory"
-              style={{ scrollbarWidth: "none" }}
-            >
-              {packages.map((pkg) => (
+            <div className={styles.scrollContainer} ref={packagesScrollRef}>
+              {packages.map((pkg, index) => (
                 <div
                   key={pkg.id}
-                  onClick={() => selectPackage(pkg)}
-                  className={`relative flex-shrink-0 w-[48%] pt-2 p-3 border rounded-xl cursor-pointer snap-start ${
-                    selectedPackage?.id === pkg.id
-                      ? "border-red-500"
-                      : "border-gray-200"
-                  }`}
-                  style={{
-                    background:
-                      "linear-gradient(to top right, #8A2BE2, #A020F0)",
-                  }}
+                  onClick={() => handleSelectPackage(pkg)}
+                  className={cx(
+                    styles.packageCard,
+                    selectedPackage?.id === pkg.id && styles.selected,
+                    index === packages.length - 1 && styles.lastCard
+                  )}
                 >
-                  <div className="text-white">
-                    <h4 className="font-bold text-lg">DataOsja</h4>
-                    <p className="text-sm font-medium">{pkg.name}</p>
-                    <p className="mt-2 text-base font-bold">
+                  <div className={styles.content}>
+                    <div className={styles.pkgBrand}>DataOsja</div>
+                    <div className={styles.pkgName}>
+                      {pkg.name.replace("Data Osja ", "")}
+                    </div>
+                    <div className={styles.pkgPriceData}>
                       ${pkg.price} = {pkg.data}
-                    </p>
+                    </div>
                   </div>
                   {selectedPackage?.id === pkg.id && (
-                    <CheckCircle className="w-5 h-5 text-white bg-red-500 rounded-full absolute -top-2 -right-2" />
+                    <CheckCircle className={styles.selectedIcon} />
                   )}
                 </div>
               ))}
             </div>
             <button
               onClick={() => handlePackageScroll("right")}
-              className="absolute right-[-28px] top-1/2 -translate-y-1/2 z-10"
+              className={cx(styles.scrollButton, styles.right)}
             >
-              <ChevronRight className="w-8 h-8 text-gray-400 hover:text-gray-600" />
+              <ChevronRight className={styles.icon} />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Total and Next Button Bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white p-3 border-t border-gray-200 shadow-lg z-20">
-        <div className="flex items-center justify-between max-w-md mx-auto">
+      <div className={styles.footerBar}>
+        <div className={styles.content}>
           <div>
-            <span className="text-gray-600">Total prices:</span>
-            <span className="text-xl font-bold text-black ml-2">
+            <span className={styles.totalLabel}>Total prices:</span>
+            <span className={styles.totalValue}>
               $
               {getTotalAmount()
                 .toLocaleString("en-US", {
@@ -326,47 +379,46 @@ const BuyEsimTabContent = () => {
           <button
             onClick={handleNext}
             disabled={!selectedPhoneNumber}
-            className="bg-red-600 text-white py-2 px-10 rounded-lg font-semibold hover:bg-red-700 disabled:bg-red-300 disabled:cursor-not-allowed"
+            className={styles.nextButton}
           >
             Next
           </button>
         </div>
       </div>
-    </>
+    </div>
   );
 };
 
-// Component for "Mobile Services" tab content
 const MobileServicesTabContent = () => {
   const { packages } = useAppStore();
-
-  const packageDetails = {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const packageDetails: { [key: string]: any } = {
     "Data Osja Weekly 1": {
-      iconBg: "bg-red-500",
+      iconBg: styles.bg_red_500,
       label: "Weekly 1",
       size: "1.5GB",
       details: "8GB - 60 Mins - 60 SMS",
     },
     "Data Osja Weekly 1.5": {
-      iconBg: "bg-green-500",
+      iconBg: styles.bg_green_500,
       label: "Weekly 1.5",
       size: "15GB",
       details: "15GB - 100 Mins - 100 SMS",
     },
     "Data Osja Monthly 4": {
-      iconBg: "bg-yellow-500",
+      iconBg: styles.bg_yellow_500,
       label: "Monthly 4",
       size: "25GB",
       details: "25GB - 5000 Mins - 5000 SMS",
     },
     "Data Osja Monthly 6": {
-      iconBg: "bg-purple-500",
+      iconBg: styles.bg_purple_500,
       label: "Monthly 6",
       size: "50GB",
       details: "50GB - 5000 Mins - 5000 SMS",
     },
     "Data Osja Monthly 10": {
-      iconBg: "bg-blue-500",
+      iconBg: styles.bg_blue_500,
       label: "Monthly 10",
       size: "100GB",
       details: "100GB - 5 Mins - 200 Mins - 200 SMS",
@@ -374,45 +426,33 @@ const MobileServicesTabContent = () => {
   };
 
   return (
-    // Add pb-24 to prevent content from being hidden by the fixed footer
-    <div className="p-4 space-y-3 pb-24">
+    <div className={styles.mobileServicesContainer}>
       {packages.map((pkg) => {
-        const details = packageDetails[
-          pkg.name as keyof typeof packageDetails
-        ] || {
-          iconBg: "bg-gray-500",
+        const details = packageDetails[pkg.name] || {
+          iconBg: styles.bg_gray_500,
           label: "Package",
           size: pkg.data,
           details: pkg.description,
         };
         return (
-          <div
-            key={pkg.id}
-            className="bg-white rounded-lg p-3 flex items-center space-x-4 shadow-sm cursor-pointer hover:bg-gray-50"
-          >
-            <div
-              className={`flex-shrink-0 w-16 h-16 rounded-lg ${details.iconBg} text-white flex flex-col items-center justify-center font-bold text-center leading-tight`}
-            >
-              <span className="text-lg">${pkg.price}</span>
-              <span className="text-xs">{details.label}</span>
-              <span className="text-sm">{details.size}</span>
+          <div key={pkg.id} className={styles.serviceCard}>
+            <div className={cx(styles.iconContainer, details.iconBg)}>
+              <span className={styles.iconPrice}>${pkg.price}</span>
+              <span className={styles.iconLabel}>{details.label}</span>
+              <span className={styles.iconSize}>{details.size}</span>
             </div>
-            <div className="flex-1">
-              <h4 className="font-semibold text-gray-800">{pkg.name}</h4>
-              <p className="text-xs text-gray-500">{details.details}</p>
-              <p className="text-sm font-bold text-yellow-600 mt-1">
+            <div className={styles.info}>
+              <h4 className={styles.name}>{pkg.name}</h4>
+              <p className={styles.details}>{details.details}</p>
+              <p className={styles.priceValidity}>
                 ${pkg.price.toFixed(2)} / {pkg.validity}
               </p>
             </div>
           </div>
         );
       })}
-      {/* Footer with disabled Next button */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white p-4 border-t border-gray-200">
-        <button
-          disabled
-          className="w-full bg-gray-300 text-gray-500 py-3 rounded-lg font-semibold cursor-not-allowed"
-        >
+      <div className={styles.footerBar}>
+        <button disabled className={styles.nextButtonDisabled}>
           Next
         </button>
       </div>
@@ -420,7 +460,6 @@ const MobileServicesTabContent = () => {
   );
 };
 
-// Main Component
 export default function BuyESimScreen() {
   const {
     setCurrentScreen,
@@ -431,7 +470,7 @@ export default function BuyESimScreen() {
     setPackages,
     setLoading,
   } = useAppStore();
-  const [activeTab, setActiveTab] = useState("mobile_services"); // Default to 'buy_esim'
+  const [activeTab, setActiveTab] = useState("buy_esim");
   const [showDeviceCheck, setShowDeviceCheck] = useState(false);
 
   const loadInitialData = useCallback(async () => {
@@ -456,78 +495,67 @@ export default function BuyESimScreen() {
   }, [loadInitialData]);
 
   useEffect(() => {
-    console.log(isFirstTimeAccess, "first");
     if (isFirstTimeAccess && !deviceCheck) {
       setShowDeviceCheck(true);
       setFirstTimeAccess(false);
     }
-  }, [isFirstTimeAccess, deviceCheck]);
+  }, [isFirstTimeAccess, deviceCheck, setFirstTimeAccess]);
 
   const handleDeviceCheckContinue = () => setShowDeviceCheck(false);
   const handleDeviceCheckClose = () => setShowDeviceCheck(false);
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      {/* Header */}
-      <div className="bg-red-600 px-4 py-3 text-white sticky top-0 z-20">
-        <div className="flex items-center justify-between">
+    <div className={styles.container}>
+      <div className={styles.header}>
+        <div className={styles.headerContent}>
           <button
             onClick={() => setCurrentScreen("home")}
-            className="hover:opacity-80"
+            className={styles.iconButton}
           >
-            <ArrowLeft className="w-6 h-6" />
+            <ArrowLeft className={styles.icon} />
           </button>
-          <h1 className="text-lg font-semibold">Metfone Services</h1>
-          <button>
-            <Info className="w-6 h-6" />
+          <h1 className={styles.headerTitle}>Metfone Services</h1>
+          <button className={styles.iconButton}>
+            <Info className={styles.icon} />
           </button>
         </div>
       </div>
 
-      {/* Welcome and Service Tabs */}
-      <div className="px-4 py-3 z-10">
-        <span className="text-[#37738d] font-medium">Welcome, Mean Mai</span>
-        <div className="flex items-center justify-center mb-3">
-          <div className="flex mt-2 bg-red-600 rounded-lg w-full">
-            <button
-              onClick={() => setActiveTab("mobile_services")}
-              className={`flex-1 px-3 py-2 text-sm font-medium transition-all ${
-                activeTab !== "mobile_services"
-                  ? "rounded-lg text-white border border-red-600"
-                  : "rounded-lg bg-white text-red-600 border-3 border-red-600"
-              }`}
-            >
-              Mobile Services
-            </button>
-            <button
-              onClick={() => setActiveTab("buy_esim")}
-              className={`flex-1 px-3 py-2  text-sm font-medium transition-all ${
-                activeTab !== "buy_esim"
-                  ? "rounded-lg text-white border border-red-600"
-                  : "rounded-lg bg-white text-red-600 border-3 border-red-600"
-              }`}
-            >
-              Buy Metfone eSIM
-            </button>
-          </div>
+      <div className={styles.contentWrapper}>
+        <span className={styles.welcomeText}>Welcome, Mean Mai</span>
+        <div className={styles.tabsContainer}>
+          <button
+            onClick={() => setActiveTab("mobile_services")}
+            className={cx(
+              styles.tabButton,
+              activeTab === "mobile_services"
+                ? styles.activeTab
+                : styles.inactiveTab
+            )}
+          >
+            Mobile Services
+          </button>
+          <button
+            onClick={() => setActiveTab("buy_esim")}
+            className={cx(
+              styles.tabButton,
+              activeTab === "buy_esim" ? styles.activeTab : styles.inactiveTab
+            )}
+          >
+            Buy Metfone eSIM
+          </button>
         </div>
         {activeTab === "buy_esim" && (
           <div
-            onClick={() => {
-              console.log(showDeviceCheck, "show");
-              setShowDeviceCheck(true);
-            }}
-            className="flex justify-end items-center space-x-1 text-[#37738d] text-sm"
+            onClick={() => setShowDeviceCheck(true)}
+            className={styles.deviceCheckLink}
           >
             <span>eSIM supported devices</span>
-            <button className="w-4 h-4 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs">
-              ?
-            </button>
+            <button className={styles.questionMark}>?</button>
           </div>
         )}
       </div>
 
-      {/* Tab Content */}
       {activeTab === "buy_esim" ? (
         <BuyEsimTabContent />
       ) : (

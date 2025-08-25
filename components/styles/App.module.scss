@@ -1,0 +1,72 @@
+.container {
+  min-height: 100vh;
+  background-color: white;
+  overflow-x: hidden;
+}
+
+.loadingOverlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.75); /* Tương đương bg-black/75 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.loadingBox {
+  background-color: #ffffff;
+  border-radius: 0.5rem; /* Tương đương rounded-lg */
+  padding: 1.5rem; /* Tương đương p-6 */
+  display: flex;
+  align-items: center;
+
+  > *:not(:last-child) {
+    margin-right: 0.75rem; /* Tương đương space-x-3 */
+  }
+}
+
+.spinner {
+  height: 1.5rem; /* Tương đương h-6 */
+  width: 1.5rem; /* Tương đương w-6 */
+  border-radius: 50%;
+  border-bottom: 2px solid #2563eb; /* Tương đương border-b-2 border-blue-600 */
+  animation: spin 1s linear infinite;
+}
+
+.loadingText {
+  color: #374151; /* Tương đương text-gray-700 */
+}
+
+.errorBox {
+  position: fixed;
+  top: 1rem; /* Tương đương top-4 */
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #fee2e2; /* Tương đương bg-red-100 */
+  border: 1px solid #f87171; /* Tương đương border border-red-400 */
+  color: #b91c1c; /* Tương đương text-red-700 */
+  padding: 0.75rem 1rem; /* Tương đương px-4 py-3 */
+  border-radius: 0.25rem; /* Tương đương rounded */
+  z-index: 50;
+  display: flex;
+  align-items: center;
+
+  > *:not(:last-child) {
+    margin-right: 0.5rem; /* Tương đương space-x-2 */
+  }
+}
+
+.errorIcon {
+  color: #dc2626; /* Tương đương text-red-600 */
+}
+
+/* Định nghĩa animation cho spinner */
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

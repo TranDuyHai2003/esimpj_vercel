@@ -1,0 +1,855 @@
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hidden {
+  display: none;
+}
+
+.loaderIcon {
+  width: 2rem;
+  height: 2rem;
+  margin: 0 auto;
+  animation: spin 1s linear infinite;
+  color: #dc2626;
+  margin-bottom: 1rem;
+}
+
+/* ===== Main Screen Layout ===== */
+.screenContainer {
+  height: 100vh;
+  background-color: #f3f4f6;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.header {
+  background-color: #dc2626;
+  padding: 0.75rem 1rem;
+  color: white;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  flex-shrink: 0;
+
+  .headerContent {
+    display: flex;
+    align-items: center;
+    .backButton {
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      &:hover {
+        opacity: 0.8;
+      }
+      .icon {
+        width: 1.5rem;
+        height: 1.5rem;
+      }
+    }
+    .title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      text-align: center;
+      flex: 1;
+    }
+  }
+}
+
+.contentArea {
+  max-width: 28rem;
+  margin: 0 auto;
+  width: 100%;
+  flex: 1;
+  overflow-y: auto;
+
+  .frameOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    .frameSVGWrapper {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      position: relative;
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+    }
+  }
+}
+
+/* ===== Modals Overlay ===== */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.6);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modalBottom {
+  align-items: flex-end;
+}
+
+/* ===== Camera Capture ===== */
+.cameraContainer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Face Camera (Light Theme) --- */
+.cameraFace {
+  background-color: white;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+
+  .header {
+    flex-shrink: 0;
+  }
+
+  .stepper {
+    background-color: white;
+    color: #1f2937;
+    padding: 1rem;
+    text-align: center;
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #9ca3af;
+  }
+  .stepNumber {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid #d1d5db;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    color: #9ca3af;
+  }
+  .stepActive {
+    font-weight: 600;
+    color: #dc2626;
+    .stepNumber {
+      background-color: #dc2626;
+      color: white;
+      border: none;
+    }
+  }
+
+  .stepLine {
+    width: 2rem;
+    height: 1px;
+    background-color: #d1d5db;
+  }
+
+  .faceCaptureContent {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem 2rem;
+    gap: 1.5rem;
+    overflow: hidden;
+  }
+
+  .videoContainer {
+    position: relative;
+    width: 16rem;
+    height: 16rem;
+  }
+  .videoFeed {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    transform: scaleX(-1);
+  }
+  .videoOverlay {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 4px solid white;
+    box-shadow: 0 0 0 6px #d1d5db;
+  }
+
+  .faceInstructions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1rem;
+    .instructionText {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      align-items: center;
+      p {
+        color: #4b5563;
+      }
+      .icon {
+        width: 2rem;
+        height: 2rem;
+        color: #6b7280;
+      }
+    }
+    .captureButton {
+      background: none;
+      border: none;
+      cursor: pointer;
+      .icon {
+        width: 3rem;
+        height: 3rem;
+        color: #ef4444;
+      }
+    }
+  }
+}
+
+/* --- Document Camera (Dark Theme) --- */
+.cameraDoc {
+  background-color: #55585a;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  .header {
+    flex-shrink: 0;
+  }
+
+  .stepper {
+    background-color: transparent;
+    color: white;
+    padding: 4vh;
+    text-align: center;
+    font-size: 0.875rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2vh;
+  }
+  .stepperSteps {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .prompt {
+    color: #e5e7eb;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-weight: 600;
+  }
+  .stepInactive {
+    color: #d1d5db;
+    opacity: 0.7;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .stepNumber {
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+  }
+  .stepNumberActive {
+    background-color: white;
+    color: #1f2937;
+    font-weight: 600;
+  }
+  .stepNumberInactive {
+    background-color: #4b5563;
+    color: white;
+  }
+  .stepLine {
+    width: 2rem;
+    height: 1px;
+    background-color: #9ca3af;
+  }
+
+  .docCaptureContent {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3/2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background-color: #000;
+  }
+
+  .videoFeed {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    aspect-ratio: 3/2;
+    object-fit: cover;
+  }
+
+  .docCaptureFooter {
+    margin-top: auto; // THÊM DÒNG NÀY
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    z-index: 1;
+    .instructionsPanel {
+      background-color: rgba(0, 0, 0, 0.25);
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+      margin-bottom: 0.85rem;
+      width: 100%;
+      max-width: 28rem;
+      .instructionsGrid {
+        display: flex;
+        justify-content: space-around;
+        text-align: center;
+        font-size: 0.75rem;
+        color: white;
+      }
+      .instructionItem {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.375rem;
+        width: 33.33%;
+        .imagePlaceholder {
+          width: 4.5rem;
+          height: 3rem;
+          background-color: #a9a9a9;
+          border-radius: 0.375rem;
+          position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid #e5e7eb;
+          overflow: hidden;
+        }
+      }
+    }
+    .captureButton {
+      width: 4.5rem;
+      height: 4.5rem;
+      background-color: white;
+      border-radius: 9999px;
+      border: 6px solid #a9a9a9;
+      cursor: pointer;
+      transition: all 0.2s;
+      &:hover {
+        border-color: white;
+      }
+    }
+  }
+
+  .frameOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    .frameSVGWrapper {
+      width: 90%;
+      aspect-ratio: 3 / 2;
+      position: relative;
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+    }
+  }
+}
+
+.modalSlideUp {
+  background-color: white;
+  width: 100%;
+  border-top-left-radius: 1rem;
+  border-top-right-radius: 1rem;
+  padding: 1rem;
+  animation: slide-up 0.3s ease-out;
+  .title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 1rem;
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    &:hover {
+      background-color: #f3f4f6;
+    }
+    .label {
+      font-weight: 500;
+      color: #374151;
+      cursor: pointer;
+    }
+    .radio {
+      height: 1.25rem;
+      width: 1.25rem;
+      color: #dc2626;
+      border-color: #d1d5db;
+    }
+  }
+}
+
+.failureModal {
+  background-color: white;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  text-align: center;
+  max-width: 24rem;
+  width: 100%;
+  .icon {
+    width: 4rem;
+    height: 4rem;
+    color: #ef4444;
+    margin: 0 auto 1rem;
+  }
+  .title {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #ef4444;
+    margin-bottom: 0.5rem;
+  }
+  .message {
+    color: #4b5563;
+    margin-bottom: 1.5rem;
+  }
+  .button {
+    width: 100%;
+    background-color: #dc2626;
+    color: white;
+    padding: 0.75rem 0;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    &:hover {
+      background-color: #b91c1c;
+    }
+  }
+}
+
+.faceInstructionsModal {
+  padding: 1.5rem 1rem 1rem;
+  text-align: center;
+  max-width: 28rem;
+  width: 100%;
+  border-radius: 1rem 1rem 0 0;
+  animation: slide-up 0.3s ease-out;
+  background-color: white;
+
+  .graphicContainer {
+    position: relative;
+    width: 7rem;
+    height: 7rem;
+    margin: 0 auto 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    .userIcon {
+      width: 100%;
+      height: 100%;
+      color: #d1d5db;
+      position: absolute;
+    }
+    .scanIcon {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      color: #9ca3af;
+    }
+    .checkIconWrapper {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      background-color: white;
+      border-radius: 9999px;
+      padding: 0.25rem;
+      .checkIcon {
+        width: 1.75rem;
+        height: 1.75rem;
+        color: #22c55e;
+        background-color: white;
+        border-radius: 9999px;
+      }
+    }
+  }
+  .title {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #1f2937;
+    margin-bottom: 0.5rem;
+  }
+  .subtitle {
+    color: #6b7280;
+    font-size: 0.875rem;
+    margin-bottom: 1.5rem;
+    padding: 0 1rem;
+  }
+  .instructionsList {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    text-align: left;
+    font-size: 0.875rem;
+    color: #374151;
+    margin-bottom: 2rem;
+  }
+  .instructionItem {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    .icon {
+      width: 1.5rem;
+      height: 1.5rem;
+      color: #6b7280;
+      flex-shrink: 0;
+    }
+  }
+  .button {
+    width: 100%;
+    background-color: #dc2626;
+    color: white;
+    padding: 0.75rem 0;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    border: none;
+    cursor: pointer;
+    &:hover {
+      background-color: #b91c1c;
+    }
+  }
+}
+
+.idTypeSelectionButton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem;
+  background-color: gray;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  color: white;
+  cursor: pointer;
+  .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+.imageReviewContainer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center; // Căn giữa theo chiều dọc
+  align-items: center;
+  width: 100%;
+  height: 100%; // Lấp đầy không gian
+  padding: 1rem;
+  gap: 3rem; // Khoảng cách giữa ảnh và các nút
+}
+
+.imageWrapper {
+  position: relative;
+  width: 100%;
+  max-width: 24rem; // Giới hạn chiều rộng tối đa
+
+  &.circle {
+    width: 16rem;
+    height: 16rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+.image {
+  width: 100%;
+  display: block; // Loại bỏ khoảng trống thừa dưới ảnh
+  aspect-ratio: 100 / 63; // Tỷ lệ chuẩn của thẻ ID
+  object-fit: cover;
+  border-radius: 0.375rem;
+
+  &.circle {
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px #d1d5db;
+    border: 4px solid white;
+    aspect-ratio: 1 / 1;
+  }
+}
+
+// Lớp mới cho khung viền SVG trên màn hình review
+.reviewFrameOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none; // Cho phép click xuyên qua
+  margin: -10px;
+  svg {
+    width: 105%; // Lớn hơn một chút so với ảnh
+    height: 105%;
+  }
+}
+
+.reviewActions {
+  display: flex;
+  justify-content: center;
+  gap: 2.5rem;
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+
+  .button {
+    width: 4rem;
+    height: 4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+      0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: all 0.2s;
+
+    .icon {
+      width: 2rem;
+      height: 2rem;
+    }
+  }
+
+  .continueButton {
+    background-color: #dc2626;
+    color: white;
+    border: none;
+    &:hover {
+      background-color: #b91c1c;
+    }
+  }
+
+  .retakeButton {
+    background-color: white;
+    color: #dc2626;
+    border: 1px solid #dc2626;
+    &:hover {
+      background-color: #fef2f2;
+    }
+  }
+
+  .label {
+    color: #dc2626;
+    font-weight: 700;
+  }
+}
+
+.processingContainer {
+  // Thêm style cho phần loading
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  color: #4b5563;
+}
+
+.infoReviewContainer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  .title {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #1f2937;
+    padding: 2vh 1.5rem;
+  }
+  .infoList {
+    display: flex;
+    flex-direction: column;
+    gap: 1vh;
+    padding: 0rem 1.5rem;
+    margin-bottom: 2vh;
+  }
+  .infoItem {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.875rem;
+    border-bottom: 1px solid gray;
+    padding-bottom: 0.5rem;
+    .label {
+      color: #1f2937;
+    }
+    .value {
+      font-weight: 500;
+      color: #6b7280;
+    }
+  }
+  .imageComparison {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1rem;
+    padding: 3vh 0 1.5vh 0;
+    margin: 0px 0.5rem;
+    border-top: 1px solid #374151;
+  }
+  .imageColumn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.5rem;
+    .imageContainer {
+      height: 6.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .idImage {
+      height: 100%;
+      aspect-ratio: 3/2;
+      object-fit: cover;
+      border-radius: 0.5rem;
+      border: 2px solid #22c55e;
+    }
+    .portraitContainer {
+      width: 6.5rem;
+      height: 6.5rem;
+      position: relative;
+    }
+    .portraitImage {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid;
+    }
+    .match {
+      border-color: #22c55e;
+    }
+    .noMatch {
+      border-color: #ef4444;
+    }
+    .status {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+      .icon {
+        width: 1.25rem;
+        height: 1.25rem;
+      }
+      .label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #374151;
+      }
+    }
+  }
+  .actions {
+    margin: auto 5px 1rem 5px;
+    border-top: 1px solid #374151;
+    padding-top: 15px;
+    .button {
+      width: 100%;
+      color: white;
+      padding: 0.75rem 0;
+      font-size: 17px;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    .continueButton {
+      background-color: #dc2626;
+      &:hover {
+        background-color: #b91c1c;
+      }
+    }
+    .retryButton {
+      background-color: #4b5563;
+      &:hover {
+        background-color: #374151;
+      }
+    }
+  }
+}
+
+/* New helper classes to replace Tailwind utilities */
+.iconSuccess {
+  color: #22c55e;
+}
+
+.iconFailure {
+  color: #ef4444;
+}

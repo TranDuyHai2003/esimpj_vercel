@@ -164,7 +164,8 @@ export const paymentAPI = {
     deeplink?: string;
     error?: string;
   }> => {
-    await mockDelay(3000);
+    // THAY ĐỔI: Giảm độ trễ xử lý từ 3000ms xuống 500ms
+    await mockDelay(500); 
     if (Math.random() > 0.15) {
       return { success: true, transactionId: `TXN${Date.now()}`, deeplink: 'aba://payment' };
     } else {
@@ -175,11 +176,14 @@ export const paymentAPI = {
     status: 'pending' | 'success' | 'failed';
     orderId?: string;
   }> => {
-    await mockDelay(1000);
+    // THAY ĐỔI: Giảm độ trễ mỗi lần kiểm tra từ 1000ms xuống 500ms
+    await mockDelay(500); 
     const random = Math.random();
-    if (random > 0.8) return { status: 'success', orderId: '1' };
-    else if (random > 0.6) return { status: 'failed' };
-    else return { status: 'pending' };
+    
+    // THAY ĐỔI: Tăng tỷ lệ thành công/thất bại để giảm số lần phải chờ 'pending'
+    if (random > 0.3) return { status: 'success', orderId: '1' }; // 70% chance of success
+    else if (random > 0.15) return { status: 'failed' }; // 15% chance of failure
+    else return { status: 'pending' }; // 15% chance of pending
   },
 };
 
@@ -189,7 +193,8 @@ export const simAPI = {
     qrCode?: string;
     error?: string;
   }> => {
-    await mockDelay(2000);
+    // THAY ĐỔI: Giảm độ trễ đăng ký SIM từ 2000ms xuống 500ms
+    await mockDelay(500); 
     if (Math.random() > 0.05) {
       const mockQRCode = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
       return { success: true, qrCode: mockQRCode };
@@ -206,7 +211,7 @@ export const limitAPI = {
     maxDaily: number;
   }> => {
     await mockDelay(500);
-    const dailyCount = Math.floor(Math.random() * 6);
+    const dailyCount = Math.floor(Math.random() * 5);
     const maxDaily = 5;
     return { canPurchase: dailyCount < maxDaily, dailyCount, maxDaily };
   },
@@ -216,7 +221,7 @@ export const limitAPI = {
     maxPending: number;
   }> => {
     await mockDelay(500);
-    const pendingCount = Math.floor(Math.random() * 6);
+    const pendingCount = Math.floor(Math.random() * 5);
     const maxPending = 5;
     return { canCreateOrder: pendingCount < maxPending, pendingCount, maxPending };
   },

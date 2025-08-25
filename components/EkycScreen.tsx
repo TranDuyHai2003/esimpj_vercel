@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useAppStore } from "@/store/useAppStore";
-import { ekycAPI } from "@/services/api";
+import { ekycAPI, orderAPI, phoneNumberAPI } from "@/services/api";
 import { EKYCData } from "@/types";
 import {
   ArrowLeft,
@@ -17,9 +17,15 @@ import {
   Sparkles,
   Sun,
   Ban,
+  Scan,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import styles from "./styles/EkycScreen.module.scss";
 
+const cx = (...classNames: (string | boolean | undefined)[]) =>
+  classNames.filter(Boolean).join(" ");
+
+// ... (Các component CameraCapture, Modal không thay đổi)
 const CameraCapture = ({
   onCapture,
   onCancel,
@@ -31,25 +37,110 @@ const CameraCapture = ({
   step: "front" | "back" | "face";
   idType: "id_card" | "passport" | null;
 }) => {
+  const delay = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let stream: MediaStream | null = null;
-    const startCamera = async () => {
+    let isCancelled = false; // Cờ để xử lý trường hợp component unmount khi đang chờ
+
+    const setupCamera = async () => {
+      const facingMode = step === "face" ? "user" : "environment";
+      console.log(
+        `[SETUP] Attempting to start camera with facingMode: ${facingMode}`
+      );
+
       try {
-        const facingMode = step === "face" ? "user" : "environment";
+        // Bước 1: Dọn dẹp stream cũ một cách triệt để nếu nó còn tồn tại
+        if (videoRef.current && videoRef.current.srcObject) {
+          console.log("[CLEANUP] Found an existing stream. Stopping it now.");
+          const oldStream = videoRef.current.srcObject as MediaStream;
+          oldStream.getTracks().forEach((track) => track.stop());
+          videoRef.current.srcObject = null;
+        }
+
+        // Bước 2: TẠO KHOẢNG NGHỈ BẮT BUỘC
+        // Đây là bước quan trọng nhất để giải quyết race condition.
+        await delay(200); // Đợi 200ms
+
+        // Bước 3: Kiểm tra xem component có bị hủy trong lúc đang đợi không
+        if (isCancelled) {
+          console.log("[SETUP] Cancelled during delay.");
+          return;
+        }
+
+        // Bước 4: Gọi camera mới
+        console.log(`[SETUP] Requesting new media stream for ${facingMode}...`);
         stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode },
         });
-        if (videoRef.current) videoRef.current.srcObject = stream;
+
+        if (videoRef.current && !isCancelled) {
+          console.log("[SETUP] Stream obtained, assigning to video element.");
+          videoRef.current.srcObject = stream;
+        } else {
+          console.log(
+            "[SETUP] Component was cancelled or videoRef is null after getting stream."
+          );
+          // Nếu đã lấy được stream mà component bị hủy, ta cũng phải tắt nó đi
+          stream.getTracks().forEach((track) => track.stop());
+        }
       } catch (err) {
-        toast.error("Could not access camera.");
+        console.error("Camera access failed:", err);
+        let errorMessage = "Could not access camera.";
+        if (err instanceof Error) {
+          console.error("Error Name:", err.name);
+          console.error("Error Message:", err.message);
+          if (
+            err.name === "NotAllowedError" ||
+            err.name === "PermissionDeniedError"
+          ) {
+            // ĐÂY LÀ DẤU HIỆU QUYỀN BỊ TỪ CHỐI
+            console.error(
+              "!!! PERMISSION DENIED: The user or the native app wrapper denied the camera permission request."
+            );
+            errorMessage =
+              "Camera permission denied. Please enable it in your browser or app settings.";
+          } else if (
+            err.name === "NotFoundError" ||
+            err.name === "DevicesNotFoundError"
+          ) {
+            errorMessage = `The required camera (${facingMode}) was not found.`;
+          } else if (
+            err.name === "NotReadableError" ||
+            err.name === "TrackStartError"
+          ) {
+            // Lỗi này là lỗi race condition chúng ta đã thảo luận
+            console.error(
+              "!!! CAMERA IN USE: The camera might be busy or a race condition occurred."
+            );
+            errorMessage =
+              "The camera is currently in use by another app or tab.";
+          } else if (
+            err.name === "OverconstrainedError" ||
+            err.name === "ConstraintNotSatisfiedError"
+          ) {
+            errorMessage = "The camera does not support the required settings.";
+          }
+        }
+        toast.error(errorMessage);
         onCancel();
       }
     };
-    startCamera();
+
+    setupCamera();
+
+    // Hàm dọn dẹp khi component unmount
     return () => {
-      if (stream) stream.getTracks().forEach((track) => track.stop());
+      console.log(`[CLEANUP] Component with step=${step} is unmounting.`);
+      isCancelled = true;
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
     };
   }, [onCancel, step]);
 
@@ -70,226 +161,218 @@ const CameraCapture = ({
       }
     }
   };
-  if (step === "face") {
-    return (
-      <div className="fixed inset-0 bg-white z-50 flex flex-col">
-        <div className="bg-red-600 px-4 py-3 text-white">
-          <div className="flex items-center">
-            <button onClick={onCancel} className="hover:opacity-80">
-              <ArrowLeft className="w-6 h-6" />
-            </button>
-            <h1 className="text-lg font-semibold text-center flex-1">
-              Register information
-            </h1>
-          </div>
-        </div>
-        {idType === "id_card" ? (
-          <div className="bg-white text-gray-800 p-4 text-center text-sm">
-            <div className="flex items-center justify-center gap-2">
-              <span className="flex items-center gap-1 text-red-400">
-                <div className="w-5 h-5 border-2 border-red-300 rounded-full flex items-center justify-center text-xs text-red-400">
-                  1
-                </div>
-                Front side
-              </span>
-              <div className="w-8 h-px bg-red-300"></div>
-              <span className="flex items-center gap-1 text-red-400">
-                <div className="w-5 h-5 border-2 border-red-300 rounded-full flex items-center justify-center text-xs text-red-400">
-                  2
-                </div>
-                Back side
-              </span>
-              <div className="w-8 h-px bg-red-300"></div>
-              <span className="flex items-center gap-1 font-semibold text-red-600">
-                <div className="w-5 h-5 bg-red-600 text-white rounded-full flex items-center justify-center text-xs">
-                  3
-                </div>
-                Face detect
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="bg-white text-gray-800 p-4 text-center text-sm">
-            <div className="flex items-center justify-center gap-2">
-              <span className="flex items-center gap-1 text-red-400">
-                <div className="w-5 h-5 border-2 border-red-300 rounded-full flex items-center justify-center text-xs text-red-400">
-                  1
-                </div>
-                Front side
-              </span>
-              <div className="w-8 h-px bg-red-300"></div>
-              <span className="flex items-center gap-1 font-semibold text-red-600">
-                <div className="w-5 h-5 bg-red-600 text-white rounded-full flex items-center justify-center text-xs">
-                  2
-                </div>
-                Face detect
-              </span>
-            </div>
-          </div>
-        )}
-        <div className="relative flex-1 flex flex-col items-center justify-center p-8 space-y-6">
-          <div className="relative w-64 h-64">
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              className={`w-full h-full object-cover rounded-full scale-x-[-1]`}
-            ></video>
-            <div className="absolute inset-0 rounded-full border-4 border-dashed border-gray-300"></div>
-          </div>
-          <div className="flex flex-col items-center text-center space-y-4">
-            <User className="w-10 h-10 text-gray-500" />
-            <p className="text-gray-600">Blink the eyes and look straight</p>
-            <button onClick={handleCapture}>
-              <Camera className="w-12 h-12 text-red-500" />
-            </button>
-          </div>
-        </div>
-        <canvas ref={canvasRef} className="hidden"></canvas>
-      </div>
-    );
-  }
 
-  return (
-    <div className="fixed inset-0 bg-[#55585a] z-50 flex flex-col">
-      <div className="bg-red-600 px-4 py-3 text-white">
-        <div className="flex items-center">
-          <button onClick={onCancel} className="hover:opacity-80">
-            <ArrowLeft className="w-6 h-6" />
-          </button>
-          <h1 className="text-lg font-semibold text-center flex-1">
-            Register information
-          </h1>
-        </div>
-      </div>
-      <div className="bg-[#55585a] text-white p-4 text-center text-sm">
-        {idType === "id_card" ? (
-          <div className="flex items-center justify-center gap-2">
-            <span className="flex items-center gap-1">
+  const renderStepper = (
+    isIdCard: boolean,
+    currentStep: "front" | "back" | "face"
+  ) => (
+    <div className={styles.stepper}>
+      <span
+        className={cx(styles.step, currentStep !== "face" && styles.stepActive)}
+      >
+        <div className={styles.stepNumber}>1</div> Front side
+      </span>
+      <div className={styles.stepLine}></div>
+      {isIdCard ? (
+        <>
+          <span
+            className={cx(
+              styles.step,
+              currentStep === "back" && styles.stepActive
+            )}
+          >
+            <div className={styles.stepNumber}>2</div> Back side
+          </span>
+          <div className={styles.stepLine}></div>
+          <span
+            className={cx(
+              styles.step,
+              currentStep === "face" && styles.stepActive
+            )}
+          >
+            <div className={styles.stepNumber}>3</div> Face detect
+          </span>
+        </>
+      ) : (
+        <span
+          className={cx(
+            styles.step,
+            currentStep === "face" && styles.stepActive
+          )}
+        >
+          <div className={styles.stepNumber}>2</div> Face detect
+        </span>
+      )}
+    </div>
+  );
+
+  const renderDarkStepper = (
+    isIdCard: boolean,
+    currentStep: "front" | "back"
+  ) => (
+    <div className={styles.stepper}>
+      <div className={styles.stepperSteps}>
+        <span className={styles.step}>
+          <div
+            className={cx(
+              styles.stepNumber,
+              currentStep === "front"
+                ? styles.stepNumberActive
+                : styles.stepNumberInactive
+            )}
+          >
+            1
+          </div>
+          Front side
+        </span>
+        <div className={styles.stepLine}></div>
+        {isIdCard ? (
+          <>
+            <span className={styles.step}>
               <div
-                className={`${
-                  step === "back"
-                    ? "bg-gray-600 text-white"
-                    : "bg-white text-gray-800 font-semibold"
-                }  w-5 h-5  rounded-full flex items-center justify-center text-xs`}
-              >
-                1
-              </div>
-              Front side
-            </span>
-            <div className="w-8 h-px bg-gray-400"></div>
-            <span className="flex items-center gap-1 ">
-              <div
-                className={`${
-                  step === "back"
-                    ? "bg-white text-gray-800 font-semibold"
-                    : "bg-gray-600 text-white"
-                }  w-5 h-5 rounded-full flex items-center justify-center text-xs`}
+                className={cx(
+                  styles.stepNumber,
+                  currentStep === "back"
+                    ? styles.stepNumberActive
+                    : styles.stepNumberInactive
+                )}
               >
                 2
               </div>
               Back side
             </span>
-            <div className="w-8 h-px bg-gray-400"></div>
-            <span className="flex items-center gap-1 text-gray-300">
-              <div className="w-5 h-5 bg-gray-600 text-white rounded-full flex items-center justify-center text-xs">
-                2
+            <div className={styles.stepLine}></div>
+            <span className={styles.stepInactive}>
+              <div className={cx(styles.stepNumber, styles.stepNumberInactive)}>
+                3
               </div>
               Face detect
             </span>
-          </div>
+          </>
         ) : (
-          <div className="flex items-center justify-center gap-2">
-            <span className="flex items-center gap-1 font-semibold">
-              <div className="w-5 h-5 bg-white text-gray-800 rounded-full flex items-center justify-center text-xs">
-                1
-              </div>
-              Front side
-            </span>
-            <div className="w-8 h-px bg-gray-400"></div>
-            <span className="flex items-center gap-1 text-gray-300">
-              <div className="w-5 h-5 bg-gray-600 text-white rounded-full flex items-center justify-center text-xs">
-                2
-              </div>
-              Face detect
-            </span>
-          </div>
+          <span className={styles.stepInactive}>
+            <div className={cx(styles.stepNumber, styles.stepNumberInactive)}>
+              2
+            </div>
+            Face detect
+          </span>
         )}
-        <p className="mt-2 text-gray-200">
-          Please make sure to place it correctly in the frame
-        </p>
       </div>
-      <div className="relative flex-1 flex items-center justify-center overflow-hidden p-6">
+      <p className={styles.prompt}>
+        Please make sure to place it correctly in the frame
+      </p>
+    </div>
+  );
+
+  if (step === "face") {
+    return (
+      <div className={styles.cameraFace}>
+        <div className={styles.header}>
+          <div className={styles.headerContent}>
+            <button onClick={onCancel} className={styles.backButton}>
+              <ArrowLeft className={styles.icon} />
+            </button>
+            <h1 className={styles.title}>Register information</h1>
+          </div>
+        </div>
+        {renderStepper(idType === "id_card", step)}
+        <div className={styles.faceCaptureContent}>
+          <div className={styles.videoContainer}>
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              className={styles.videoFeed}
+            ></video>
+            <div className={styles.videoOverlay}></div>
+          </div>
+          <div className={styles.faceInstructions}>
+            <div className={styles.instructionText}>
+              <User className={styles.icon} />
+              <p>Blink the eyes and look straight</p>
+            </div>
+            <button onClick={handleCapture} className={styles.captureButton}>
+              <Camera className={styles.icon} />
+            </button>
+          </div>
+        </div>
+        <canvas ref={canvasRef} className={styles.hidden}></canvas>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.cameraDoc}>
+      <div className={styles.header}>
+        <div className={styles.headerContent}>
+          <button onClick={onCancel} className={styles.backButton}>
+            <ArrowLeft className={styles.icon} />
+          </button>
+          <h1 className={styles.title}>Register information</h1>
+        </div>
+      </div>
+      {renderDarkStepper(idType === "id_card", step)}
+      <div className={styles.docCaptureContent}>
         <video
           ref={videoRef}
           autoPlay
           playsInline
-          className="w-full h-full object-cover rounded-xl"
+          className={styles.videoFeed}
         ></video>
-        <div className="absolute inset-0 flex items-center justify-center p-6">
-          <div className="w-full h-full relative">
-            <svg
-              className="absolute inset-0 w-full h-full"
-              viewBox="0 0 100 60"
-              preserveAspectRatio="none"
-            >
+        <div className={styles.frameOverlay}>
+          <div className={styles.frameSVGWrapper}>
+            <svg viewBox="0 0 100 63" preserveAspectRatio="xMidYMid meet">
               <path
-                d="M 10 0 L 2 0 Q 0 0 0 2 L 0 10"
+                d="M 6 0 L 2 0 Q 0 0 0 2 L 0 6"
                 fill="none"
                 stroke="white"
-                strokeWidth="1.5"
+                strokeWidth="1"
               />
               <path
-                d="M 90 0 L 98 0 Q 100 0 100 2 L 100 10"
+                d="M 94 0 L 98 0 Q 100 0 100 2 L 100 6"
                 fill="none"
                 stroke="white"
-                strokeWidth="1.5"
+                strokeWidth="1"
               />
               <path
-                d="M 0 50 L 0 58 Q 0 60 2 60 L 10 60"
+                d="M 0 57 L 0 61 Q 0 63 2 63 L 6 63"
                 fill="none"
                 stroke="white"
-                strokeWidth="1.5"
+                strokeWidth="1"
               />
               <path
-                d="M 100 50 L 100 58 Q 100 60 98 60 L 90 60"
+                d="M 100 57 L 100 61 Q 100 63 98 63 L 94 63"
                 fill="none"
                 stroke="white"
-                strokeWidth="1.5"
+                strokeWidth="1"
               />
             </svg>
           </div>
         </div>
       </div>
-      <div className="bg-[#55585a] p-4 flex flex-col items-center">
-        <div className="bg-white bg-opacity-25 rounded-lg p-3 mb-6 w-full max-w-md">
-          <div className="flex justify-around text-center text-xs text-white">
-            <div className="flex flex-col items-center gap-1.5 w-1/3">
-              <div className="w-14 h-10 bg-white rounded-md relative flex items-center justify-center shadow-md">
-                <XCircle className="absolute -top-1.5 -right-1.5 w-5 h-5 text-red-500 bg-white rounded-full" />
-              </div>
+      <div className={styles.docCaptureFooter}>
+        <div className={styles.instructionsPanel}>
+          <div className={styles.instructionsGrid}>
+            <div className={styles.instructionItem}>
+              <div className={styles.imagePlaceholder}></div>
               <span>Full display of 4 corners</span>
             </div>
-            <div className="flex flex-col items-center gap-1.5 w-1/3">
-              <div className="w-14 h-10 bg-white rounded-md relative flex items-center justify-center shadow-md">
-                <XCircle className="absolute -top-1.5 -right-1.5 w-5 h-5 text-red-500 bg-white rounded-full" />
-              </div>
+            <div className={styles.instructionItem}>
+              <div className={styles.imagePlaceholder}></div>
               <span>Photos must be clear</span>
             </div>
-            <div className="flex flex-col items-center gap-1.5 w-1/3">
-              <div className="w-14 h-10 bg-white rounded-md relative flex items-center justify-center shadow-md">
-                <XCircle className="absolute -top-1.5 -right-1.5 w-5 h-5 text-red-500 bg-white rounded-full" />
-              </div>
+            <div className={styles.instructionItem}>
+              <div className={styles.imagePlaceholder}></div>
               <span>Dont be dazzled by light</span>
             </div>
           </div>
         </div>
         <button
           onClick={handleCapture}
-          className="w-16 h-16 bg-gray-200 rounded-full border-4 border-gray-400 hover:border-white transition-all"
+          className={styles.captureButton}
         ></button>
       </div>
-      <canvas ref={canvasRef} className="hidden"></canvas>
+      <canvas ref={canvasRef} className={styles.hidden}></canvas>
     </div>
   );
 };
@@ -309,28 +392,19 @@ const IdTypeSelectionModal = ({
     onSelect(type);
     onClose();
   };
-
   return (
     <div
-      className="fixed inset-0 bg-black/75 bg-opacity-60 z-50 flex items-end"
+      className={cx(styles.modalOverlay, styles.modalBottom)}
       onClick={onClose}
     >
-      <div
-        className="bg-white w-full rounded-t-2xl p-4 animate-slide-up"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3 className="text-lg font-semibold text-gray-800 mb-4">
-          Select ID type:
-        </h3>
-        <div className="space-y-2">
+      <div className={styles.modalSlideUp} onClick={(e) => e.stopPropagation()}>
+        <h3 className={styles.title}>Select ID type:</h3>
+        <div className={styles.options}>
           <div
-            className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-100 cursor-pointer"
+            className={styles.option}
             onClick={() => handleSelect("id_card")}
           >
-            <label
-              htmlFor="id_card"
-              className="font-medium text-gray-700 cursor-pointer"
-            >
+            <label htmlFor="id_card" className={styles.label}>
               Cambodian ID Card
             </label>
             <input
@@ -339,17 +413,14 @@ const IdTypeSelectionModal = ({
               name="idType"
               checked={selectedType === "id_card"}
               readOnly
-              className="h-5 w-5 text-red-600 border-gray-300 focus:ring-red-500"
+              className={styles.radio}
             />
           </div>
           <div
-            className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-100 cursor-pointer"
+            className={styles.option}
             onClick={() => handleSelect("passport")}
           >
-            <label
-              htmlFor="passport"
-              className="font-medium text-gray-700 cursor-pointer"
-            >
+            <label htmlFor="passport" className={styles.label}>
               Passport
             </label>
             <input
@@ -358,7 +429,7 @@ const IdTypeSelectionModal = ({
               name="idType"
               checked={selectedType === "passport"}
               readOnly
-              className="h-5 w-5 text-red-600 border-gray-300 focus:ring-red-500"
+              className={styles.radio}
             />
           </div>
         </div>
@@ -376,15 +447,12 @@ const FailureModal = ({
   message: string;
   buttonText: string;
 }) => (
-  <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-    <div className="bg-white rounded-lg p-6 text-center max-w-sm w-full">
-      <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-      <h3 className="text-xl font-bold text-red-500 mb-2">Failed</h3>
-      <p className="text-gray-600 mb-6">{message}</p>
-      <button
-        onClick={onClose}
-        className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700"
-      >
+  <div className={styles.modalOverlay}>
+    <div className={styles.failureModal}>
+      <AlertTriangle className={styles.icon} />
+      <h3 className={styles.title}>Failed</h3>
+      <p className={styles.message}>{message}</p>
+      <button onClick={onClose} className={styles.button}>
         {buttonText}
       </button>
     </div>
@@ -396,41 +464,47 @@ const FaceScanInstructionsModal = ({
 }: {
   onGetStarted: () => void;
 }) => (
-  <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-    <div className="bg-white rounded-lg p-6 text-center max-w-sm w-full">
-      <div className="relative w-24 h-24 mx-auto mb-4">
-        <div className="absolute inset-0 border-4 border-gray-300 rounded-md"></div>
-        <User className="w-full h-full text-gray-400 p-2" />
-        <CheckCircle className="absolute -top-2 -right-2 w-8 h-8 text-green-500 bg-white rounded-full" />
+  <div
+    className={cx(styles.modalOverlay, styles.modalBottom)}
+    onClick={onGetStarted}
+  >
+    <div
+      className={styles.faceInstructionsModal}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className={styles.graphicContainer}>
+        <User className={styles.userIcon} />
+        <Scan className={styles.scanIcon} />
+        <div className={styles.checkIconWrapper}>
+          <CheckCircle className={styles.checkIcon} />
+        </div>
       </div>
-      <h3 className="text-xl font-bold text-gray-800 mb-2">
-        Get Ready to Scan Face
-      </h3>
-      <p className="text-gray-500 text-sm mb-6">
+      <h3 className={styles.title}>Get Ready to Scan Face</h3>
+      <p className={styles.subtitle}>
         Make your account experience more secure by just looking at your camera
       </p>
-      <ul className="space-y-4 text-left text-sm text-gray-700 mb-8">
-        <li className="flex items-center gap-3">
-          <Sparkles className="w-5 h-5 text-red-500" />
-          Ensure camera lens is clean
+      <ul className={styles.instructionsList}>
+        <li className={styles.instructionItem}>
+          <Sparkles className={styles.icon} />
+          <span>Ensure camera lens is clean</span>
         </li>
-        <li className="flex items-center gap-3">
-          <Sun className="w-5 h-5 text-red-500" />
-          Choose well-lit space with clear background
+        <li className={styles.instructionItem}>
+          <Sun className={styles.icon} />
+          <span>Choose well-lit space with clear background</span>
         </li>
-        <li className="flex items-center gap-3">
-          <Ban className="w-5 h-5 text-red-500" />
-          No hat, No sunglasses & No mask
+        <li className={styles.instructionItem}>
+          <Ban className={styles.icon} />
+          <span>No hat, No sunglasses & No mask</span>
         </li>
-        <li className="flex items-center gap-3">
-          <User className="w-5 h-5 text-red-500" />
-          Your selfie will be used as your Metfone...
+        <li className={styles.instructionItem}>
+          <User className={styles.icon} />
+          <span>
+            Your selfie will be used as your Metfone mDealer application profile
+            photo.
+          </span>
         </li>
       </ul>
-      <button
-        onClick={onGetStarted}
-        className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold uppercase hover:bg-red-700"
-      >
+      <button onClick={onGetStarted} className={styles.button}>
         Get Started
       </button>
     </div>
@@ -438,97 +512,95 @@ const FaceScanInstructionsModal = ({
 );
 
 export default function EkycScreen() {
-  const { setCurrentScreen, ekycStep, setEkycStep, setEkycData, ekycData } =
-    useAppStore();
-  const [idType, setIdType] = useState<"id_card" | "passport" | null>(null);
-  const [frontImage, setFrontImage] = useState<string>(
-    ekycData?.frontImage || ""
-  );
-  const [backImage, setBackImage] = useState<string>(ekycData?.backImage || "");
-  const [portraitImage, setPortraitImage] = useState<string>(
-    ekycData?.portraitImage || ""
-  );
-  const [verificationResult, setVerificationResult] = useState<{
-    success: boolean;
-    match: boolean;
-  } | null>(ekycData?.verificationResult || null);
-  const [detectedData, setDetectedData] = useState<{
-    fullName: string;
-    idNumber: string;
-    dateOfBirth: string;
-    address: string;
-  } | null>(ekycData?.detectedData || null);
+  // THAY ĐỔI 1: Lấy state và actions mới từ store
+  const {
+    setCurrentScreen,
+    setEkycData,
+    setLoading,
+    selectedPhoneNumber,
+    selectedPackage,
+    addOrder,
+    setCurrentOrder,
+    setPaymentSource,
+    currentOrder,
+    ekycStep,
+    setEkycStep,
+    ekycProgress,
+    updateEkycProgress,
+    resetEkycProgress,
+  } = useAppStore();
 
-  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  // THAY ĐỔI 2: Xóa hết các useState cục bộ cho dữ liệu eKYC
+  // const [idType, setIdType] = useState<"id_card" | "passport" | null>(null);
+  // const [frontImage, setFrontImage] = useState<string>("");
+  // const [backImage, setBackImage] = useState<string>("");
+  // const [portraitImage, setPortraitImage] = useState<string>("");
+  // const [verificationResult, setVerificationResult] = useState<{...} | null>(null);
+  // const [detectedData, setDetectedData] = useState<...>(null);
+
+  // Giữ lại các state chỉ liên quan đến UI của màn hình này
   const [showIdTypeModal, setShowIdTypeModal] = useState(false);
-  const [showInstructionsModal, setShowInstructionsModal] = useState(false);
+  const [showFaceInstructionsModal, setShowFaceInstructionsModal] =
+    useState(false);
   const [showSubLimitFailureModal, setShowSubLimitFailureModal] =
     useState(false);
-
   type ViewState = "reviewing" | "processing" | "error";
   const [viewState, setViewState] = useState<ViewState>("reviewing");
   const [detectionError, setDetectionError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const shouldCameraBeOpen =
-      (ekycStep === "front_photo" && !frontImage) ||
-      (ekycStep === "back_photo" && !backImage && idType === "id_card") ||
-      (ekycStep === "portrait" && !portraitImage);
-    setIsCameraOpen(shouldCameraBeOpen);
-  }, [ekycStep, frontImage, backImage, portraitImage, idType]);
-
   const handleIdTypeSelect = (type: "id_card" | "passport") => {
-    setIdType(type);
-    setEkycStep("front_photo");
+    // THAY ĐỔI 3: Sử dụng action của store
+    updateEkycProgress({ idType: type });
     setShowIdTypeModal(false);
+    setEkycStep("front_capture");
   };
 
   const handleCapture = (imageDataUrl: string) => {
-    setIsCameraOpen(false);
-    setViewState("reviewing");
-    setDetectionError(null);
-
     switch (ekycStep) {
-      case "front_photo":
-        setFrontImage(imageDataUrl);
+      case "front_capture":
+        updateEkycProgress({ frontImage: imageDataUrl });
+        setEkycStep("front_review");
         break;
-      case "back_photo":
-        setBackImage(imageDataUrl);
+      case "back_capture":
+        updateEkycProgress({ backImage: imageDataUrl });
+        setEkycStep("back_review");
         break;
-      case "portrait":
-        setPortraitImage(imageDataUrl);
+      case "face_capture":
+        updateEkycProgress({ portraitImage: imageDataUrl });
+        setEkycStep("face_review");
         break;
     }
   };
 
-  const handleDocumentDetection = async (image: string) => {
-    if (!idType || !image) return;
+  const handleDocumentDetection = async (
+    image: string,
+    side: "front" | "back"
+  ) => {
+    if (!ekycProgress.idType) return;
     setViewState("processing");
     try {
-      const result = await ekycAPI.detectDocument(image, idType);
+      const result = await ekycAPI.detectDocument(image, ekycProgress.idType);
+      setViewState("reviewing");
       if (result.success && result.data) {
         const idCheck = await ekycAPI.checkIdNumber(result.data.idNumber);
-        if (idCheck.subscriptionCount >= 5) {
+        if (!idCheck.isValid) {
           setShowSubLimitFailureModal(true);
-          setViewState("reviewing");
           return;
         }
-        setDetectedData(result.data);
-        if (idType === "id_card") {
-          switch (ekycStep) {
-            case "front_photo":
-              setEkycStep("back_photo");
-              break;
-
-            case "back_photo":
-              setEkycStep("portrait");
-              break;
-
-            default:
-              setEkycStep("front_photo");
-              break;
+        if (side === "front") {
+          updateEkycProgress({ detectedData: result.data });
+        }
+        if (side === "front") {
+          if (ekycProgress.idType === "id_card") {
+            setEkycStep("back_capture");
+          } else {
+            setEkycStep("face_capture");
+            setShowFaceInstructionsModal(true);
           }
-        } else setShowInstructionsModal(true);
+        } else {
+          setEkycStep("face_capture");
+          setShowFaceInstructionsModal(true);
+        }
       } else {
         setDetectionError(result.error || "Could not read the document.");
         setViewState("error");
@@ -536,92 +608,250 @@ export default function EkycScreen() {
     } catch (error) {
       setDetectionError("An unexpected error occurred.");
       setViewState("error");
-    }
-  };
-
-  const handleStartFaceScan = () => {
-    setShowInstructionsModal(false);
-    setEkycStep("portrait");
-  };
-
-  const handleFaceVerification = async () => {
-    if (!frontImage || !portraitImage) return;
-    setViewState("processing");
-    try {
-      const result = await ekycAPI.verifyFace(frontImage, portraitImage);
-      setVerificationResult(result);
-      // THAY ĐỔI: Chuyển sang màn hình review mới
-      setEkycStep("info_review");
-    } catch (error) {
-      toast.error("Failed to verify face.");
-      setVerificationResult({ success: false, match: false });
-      setEkycStep("info_review");
-    } finally {
       setViewState("reviewing");
     }
   };
 
+  const handleFaceVerification = async () => {
+    if (!ekycProgress.frontImage || !ekycProgress.portraitImage) return;
+    setViewState("processing");
+    try {
+      const result = await ekycAPI.verifyFace(
+        ekycProgress.frontImage,
+        ekycProgress.portraitImage
+      );
+      updateEkycProgress({ verificationResult: result });
+      setEkycStep("info_review");
+    } catch (error) {
+      toast.error("Failed to verify face.");
+      updateEkycProgress({
+        verificationResult: { success: false, match: false },
+      });
+      setEkycStep("info_review");
+      setViewState("reviewing");
+    }
+  };
+
+  const handleCreateOrderAndProceed = async (finalEkycData: EKYCData) => {
+    if (!selectedPhoneNumber || !finalEkycData) {
+      toast.error("Missing required information to create an order.");
+      setCurrentScreen("buy_esim");
+      return;
+    }
+    setLoading(true);
+    try {
+      await phoneNumberAPI.block(selectedPhoneNumber.id);
+      const newOrder = await orderAPI.create({
+        phoneNumberId: selectedPhoneNumber.id,
+        packageId: selectedPackage?.id,
+        ekycData: finalEkycData,
+      });
+      addOrder(newOrder);
+      setCurrentOrder(newOrder);
+      toast.success("Order created successfully");
+      setCurrentScreen("payment");
+    } catch (error) {
+      console.error("Error creating order:", error);
+      toast.error("Could not create order. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleContinueToPayment = () => {
-    if (!detectedData || !idType || !portraitImage) return;
+    if (currentOrder) {
+      setCurrentScreen("payment");
+      return;
+    }
+
+    if (
+      !ekycProgress.detectedData ||
+      !ekycProgress.idType ||
+      !ekycProgress.frontImage ||
+      !ekycProgress.portraitImage
+    )
+      return;
+
     const finalEkycData: EKYCData = {
-      ...detectedData,
-      idType,
-      frontImage,
-      portraitImage,
-      backImage: idType === "id_card" ? backImage : undefined,
-      verificationResult,
-      detectedData,
+      ...ekycProgress.detectedData,
+      idType: ekycProgress.idType,
+      frontImage: ekycProgress.frontImage,
+      backImage:
+        ekycProgress.idType === "id_card" ? ekycProgress.backImage : undefined,
+      portraitImage: ekycProgress.portraitImage,
+      verificationResult: ekycProgress.verificationResult,
+      detectedData: ekycProgress.detectedData,
     };
     setEkycData(finalEkycData);
-    setCurrentScreen("payment");
+    setPaymentSource("ekyc");
+    handleCreateOrderAndProceed(finalEkycData);
   };
 
   const handleFullRetry = () => {
-    setEkycStep("id_type");
-    setIdType(null);
-    setFrontImage("");
-    setBackImage("");
-    setPortraitImage("");
-    setDetectedData(null);
-    setVerificationResult(null);
+    resetEkycProgress(); // THAY ĐỔI 4: Dùng action reset của store
     setDetectionError(null);
     setViewState("reviewing");
+    setEkycStep("id_type");
+    setShowSubLimitFailureModal(false);
   };
 
   const handleBackNavigation = () => {
-    setIsCameraOpen(false);
+    setViewState("reviewing");
+    setDetectionError(null);
+    setShowFaceInstructionsModal(false);
     switch (ekycStep) {
       case "id_type":
         setCurrentScreen("buy_esim");
+        resetEkycProgress(); // Dọn dẹp khi thoát hẳn
         break;
-      case "front_photo":
-        handleFullRetry();
+      case "front_capture":
+        setEkycStep("id_type");
         break;
-      case "back_photo":
-        setBackImage("");
-        setEkycStep("front_photo");
+      case "front_review":
+        updateEkycProgress({ frontImage: "" });
+        setEkycStep("front_capture");
         break;
-      case "portrait":
-        setPortraitImage("");
-        setEkycStep(idType === "id_card" ? "back_photo" : "front_photo");
+      case "back_capture":
+        setEkycStep("front_review");
         break;
-      // THAY ĐỔI: Back từ màn hình review sẽ reset toàn bộ
+      case "back_review":
+        updateEkycProgress({ backImage: "" });
+        setEkycStep("back_capture");
+        break;
+      case "face_capture":
+        setEkycStep(
+          ekycProgress.idType === "id_card" ? "back_review" : "front_review"
+        );
+        break;
+      case "face_review":
+        updateEkycProgress({ portraitImage: "" });
+        setEkycStep("face_capture");
+        setShowFaceInstructionsModal(false);
+        break;
       case "info_review":
+        setEkycStep("face_review");
+        break;
+    }
+  };
+
+  const handleFailureRetry = () => {
+    setViewState("reviewing");
+    setDetectionError(null);
+    switch (ekycStep) {
+      case "front_review":
+        updateEkycProgress({ frontImage: "" });
+        setEkycStep("front_capture");
+        break;
+      case "back_review":
+        updateEkycProgress({ backImage: "" });
+        setEkycStep("back_capture");
+        break;
+      default:
         handleFullRetry();
         break;
     }
   };
 
+  const ImageReview = ({
+    image,
+    onContinue,
+    onRetake,
+    shape = "rectangle",
+  }: {
+    image: string;
+    onContinue: () => void;
+    onRetake: () => void;
+    shape?: "rectangle" | "circle";
+  }) => (
+    <div className={styles.imageReviewContainer}>
+      <div
+        className={cx(styles.imageWrapper, shape === "circle" && styles.circle)}
+      >
+        <img
+          src={image}
+          alt="Captured"
+          className={cx(styles.image, shape === "circle" && styles.circle)}
+        />
+        {/* Thêm khung viền SVG cho ảnh chữ nhật */}
+        {shape === "rectangle" && (
+          <div className={styles.reviewFrameOverlay}>
+            <svg viewBox="0 0 100 63" preserveAspectRatio="xMidYMid meet">
+              <path
+                d="M 6 0 L 2 0 Q 0 0 0 2 L 0 6"
+                fill="none"
+                stroke="#6b7280"
+                strokeWidth="1"
+              />
+              <path
+                d="M 94 0 L 98 0 Q 100 0 100 2 L 100 6"
+                fill="none"
+                stroke="#6b7280"
+                strokeWidth="1"
+              />
+              <path
+                d="M 0 57 L 0 61 Q 0 63 2 63 L 6 63"
+                fill="none"
+                stroke="#6b7280"
+                strokeWidth="1"
+              />
+              <path
+                d="M 100 57 L 100 61 Q 100 63 98 63 L 94 63"
+                fill="none"
+                stroke="#6b7280"
+                strokeWidth="1"
+              />
+            </svg>
+          </div>
+        )}
+      </div>
+
+      {viewState === "processing" ? (
+        <div className={styles.processingContainer}>
+          <Loader2 className={styles.loaderIcon} />
+          <p>Processing...</p>
+        </div>
+      ) : (
+        <div className={styles.reviewActions}>
+          <div className={styles.action}>
+            <button
+              onClick={onContinue}
+              className={cx(styles.button, styles.continueButton)}
+            >
+              <ArrowRight className={styles.icon} />
+            </button>
+            <span className={styles.label}>Continue</span>
+          </div>
+          <div className={styles.action}>
+            <button
+              onClick={onRetake}
+              className={cx(styles.button, styles.retakeButton)}
+            >
+              <Camera className={styles.icon} />
+            </button>
+            <span className={styles.label}>Re-take</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
   const renderStepContent = () => {
-    if (isCameraOpen) return null;
+    // THAY ĐỔI 5: Đọc dữ liệu từ ekycProgress
+    const {
+      idType,
+      frontImage,
+      backImage,
+      portraitImage,
+      detectedData,
+      verificationResult,
+    } = ekycProgress;
 
     switch (ekycStep) {
       case "id_type":
         return (
-          <div>
+          <div style={{ padding: "10px" }}>
             <button
               onClick={() => setShowIdTypeModal(true)}
-              className="w-full flex items-center justify-between p-3 bg-gray-100 border border-gray-300 rounded-lg text-gray-500"
+              className={styles.idTypeSelectionButton}
             >
               <span>
                 {idType
@@ -630,176 +860,122 @@ export default function EkycScreen() {
                     : "Passport"
                   : "Please select ID type"}
               </span>
-              <ChevronDown className="w-5 h-5" />
+              <ChevronDown className={styles.icon} />
             </button>
           </div>
         );
-
-      case "front_photo":
-      case "back_photo":
-      case "portrait":
-        let image;
-        let onContinue;
-
-        switch (ekycStep) {
-          case "front_photo":
-            image = frontImage;
-            onContinue = () => handleDocumentDetection(frontImage);
-            break;
-          case "back_photo":
-            image = backImage;
-            onContinue = () => handleDocumentDetection(backImage);
-            break;
-          case "portrait":
-            image = portraitImage;
-            onContinue = handleFaceVerification;
-            break;
-          default:
-            // Xử lý trường hợp mặc định nếu cần
-            image = null;
-            onContinue = () => {};
-            break;
-        }
-        const onRetake = () => {
-          if (ekycStep === "front_photo") setFrontImage("");
-          if (ekycStep === "back_photo") setBackImage("");
-          if (ekycStep === "portrait") setPortraitImage("");
-        };
-
-        if (!image) return null;
-        if (viewState === "processing") {
-          return (
-            <div className="text-center p-8">
-              <Loader2 className="w-8 h-8 mx-auto animate-spin text-red-600 mb-4" />
-              <p className="text-gray-600">
-                {ekycStep === "portrait"
-                  ? "Verifying face..."
-                  : "Processing document..."}
-              </p>
-            </div>
-          );
-        }
+      case "front_review":
         return (
-          <div className="text-center">
-            <div className="relative p-1 border-4 border-dashed border-gray-300 rounded-lg mb-8">
-              <img src={image} alt="Captured" className="w-full rounded-md" />
-            </div>
-            <div className="flex justify-center gap-10">
-              <div className="flex flex-col items-center gap-2">
-                <button
-                  onClick={onContinue}
-                  className="w-16 h-16 flex items-center justify-center bg-red-600 text-white rounded-full shadow-md hover:bg-red-700"
-                >
-                  <ArrowRight className="w-8 h-8" />
-                </button>
-                <span className="text-gray-700 font-medium">Continue</span>
-              </div>
-              <div className="flex flex-col items-center gap-2">
-                <button
-                  onClick={onRetake}
-                  className="w-16 h-16 flex items-center justify-center bg-white text-red-500 rounded-full shadow-md border hover:bg-gray-100"
-                >
-                  <Camera className="w-8 h-8" />
-                </button>
-                <span className="text-gray-700 font-medium">Re-take</span>
-              </div>
-            </div>
-          </div>
+          <ImageReview
+            image={frontImage}
+            onContinue={() => handleDocumentDetection(frontImage, "front")}
+            onRetake={() => setEkycStep("front_capture")}
+          />
         );
-
-      // THÊM MỚI: Giao diện cho màn hình review thông tin
+      case "back_review":
+        return (
+          <ImageReview
+            image={backImage}
+            onContinue={() => handleDocumentDetection(backImage, "back")}
+            onRetake={() => setEkycStep("back_capture")}
+          />
+        );
+      case "face_review":
+        return (
+          <ImageReview
+            image={portraitImage}
+            onContinue={handleFaceVerification}
+            onRetake={() => {
+              setEkycStep("face_capture");
+              setShowFaceInstructionsModal(false);
+            }}
+            shape="circle"
+          />
+        );
       case "info_review":
-        if (!detectedData) return null; // Safeguard
+        if (!detectedData) return null;
         const info = [
           { label: "ID number:", value: detectedData.idNumber },
           { label: "Full name:", value: detectedData.fullName },
-          { label: "Gender:", value: "Male" }, // Placeholder
+          { label: "Gender:", value: "Male" },
           { label: "DOB:", value: detectedData.dateOfBirth },
-          { label: "Province:", value: "Kandal" }, // Placeholder
-          { label: "Nationality:", value: "Cambodia" }, // Placeholder
+          { label: "Province:", value: "Kandal" },
+          { label: "Nationality:", value: "Cambodia" },
         ];
         const isMatch = verificationResult?.match === true;
-
         return (
-          <div className="bg-white p-6 rounded-lg shadow-md flex flex-col h-full">
-            <h2 className="text-xl font-bold mb-6 text-gray-800">
+          <div className={styles.infoReviewContainer}>
+            <h2 className={styles.title}>
               {idType === "id_card"
                 ? "ID Card information"
                 : "Passport information"}
             </h2>
-            <div className="space-y-4 mb-8">
+            <div className={styles.infoList}>
               {info.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex justify-between items-center text-sm border-b pb-2"
-                >
-                  <span className="text-gray-500">{item.label}</span>
-                  <span className="font-medium text-gray-800">
-                    {item.value}
+                <div key={item.label} className={styles.infoItem}>
+                  <span className={styles.label}>
+                    {item.label} <span style={{ color: "#dc2626" }}>*</span>
                   </span>
+                  <span className={styles.value}>{item.value}</span>
                 </div>
               ))}
             </div>
-
-            <div className="flex items-start justify-center gap-4 my-4">
-              {/* --- Cột Ảnh Giấy Tờ --- */}
-              <div className="flex-1 flex flex-col items-center text-center gap-2">
-                {/* Container có chiều cao cố định */}
-                <div className="h-26 flex items-center justify-center w-full">
+            <div className={styles.imageComparison}>
+              <div className={styles.imageColumn}>
+                <div className={styles.imageContainer}>
                   <img
                     src={frontImage}
                     alt="ID Document"
-                    className="h-full w-auto object-contain rounded-lg border-2 border-green-500"
+                    className={styles.idImage}
                   />
                 </div>
-                <div className="flex justify-center items-center flex-col gap-2">
-                  <CheckCircle className="w-5 h-5 text-green-500" />
-                  <p className="text-sm font-medium text-gray-700">
+                <div className={styles.status}>
+                  <CheckCircle className={cx(styles.iconSuccess)} />
+                  <p className={styles.label}>
                     {idType === "id_card"
                       ? "ID Card picture"
                       : "Passport picture"}
                   </p>
                 </div>
               </div>
-
-              {/* --- Cột Ảnh Chân Dung --- */}
-              <div className="flex-1 flex flex-col items-center text-center gap-2">
-                {/* Container có chiều cao cố định BẰNG NHAU */}
-                <div className="h-26 flex items-center justify-center w-full">
-                  {/* Div vuông để tạo hình tròn */}
-                  <div className="h-full aspect-square relative">
-                    <img
-                      src={portraitImage}
-                      alt="Portrait"
-                      className={`w-full h-full object-cover rounded-full border-2 ${
-                        isMatch ? "border-green-500" : "border-red-500"
-                      }`}
-                    />
-                  </div>
-                </div>
-                <div className="flex justify-center items-center flex-col gap-2">
-                  {isMatch ? (
-                    <CheckCircle className="w-5 h-5 text-green-500" />
-                  ) : (
-                    <XCircle className="w-5 h-5 text-red-500" />
+              <div className={styles.imageColumn}>
+                <div
+                  className={cx(
+                    styles.imageContainer,
+                    styles.portraitContainer
                   )}
-                  <p className="text-sm font-medium text-gray-700">Portrait</p>
+                >
+                  <img
+                    src={portraitImage}
+                    alt="Portrait"
+                    className={cx(
+                      styles.portraitImage,
+                      isMatch ? styles.match : styles.noMatch
+                    )}
+                  />
+                </div>
+                <div className={styles.status}>
+                  {isMatch ? (
+                    <CheckCircle className={cx(styles.iconSuccess)} />
+                  ) : (
+                    <XCircle className={cx(styles.iconFailure)} />
+                  )}
+                  <p className={styles.label}>Portrait</p>
                 </div>
               </div>
             </div>
-
-            <div className="mt-auto pt-6">
+            <div className={styles.actions}>
               {isMatch ? (
                 <button
                   onClick={handleContinueToPayment}
-                  className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700"
+                  className={cx(styles.button, styles.continueButton)}
                 >
                   CONTINUE
                 </button>
               ) : (
                 <button
                   onClick={handleFullRetry}
-                  className="w-full bg-gray-600 text-white py-3 rounded-lg font-semibold hover:bg-gray-700"
+                  className={cx(styles.button, styles.retryButton)}
                 >
                   TRY AGAIN
                 </button>
@@ -807,32 +983,48 @@ export default function EkycScreen() {
             </div>
           </div>
         );
-
       default:
         return null;
     }
   };
-  const step =
-    ekycStep === "portrait"
-      ? "face"
-      : ekycStep === "back_photo"
-      ? "back"
-      : "front";
+
+  const showCamera = ekycStep.endsWith("_capture");
+  const cameraStep = ekycStep.startsWith("front")
+    ? "front"
+    : ekycStep.startsWith("back")
+    ? "back"
+    : "face";
+
+  if (showCamera) {
+    return (
+      <>
+        <CameraCapture
+          key={ekycStep}
+          onCapture={handleCapture}
+          onCancel={handleBackNavigation}
+          step={cameraStep as "front" | "back" | "face"}
+          idType={ekycProgress.idType} // Đọc từ store
+        />
+        {showFaceInstructionsModal && ekycStep === "face_capture" && (
+          <FaceScanInstructionsModal
+            onGetStarted={() => setShowFaceInstructionsModal(false)}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col">
-      <div className="bg-red-600 px-4 py-3 text-white sticky top-0 z-20">
-        <div className="flex items-center">
-          <button onClick={handleBackNavigation} className="hover:opacity-80">
-            <ArrowLeft className="w-6 h-6" />
+    <div className={styles.screenContainer}>
+      <div className={styles.header}>
+        <div className={styles.headerContent}>
+          <button onClick={handleBackNavigation} className={styles.backButton}>
+            <ArrowLeft className={styles.icon} />
           </button>
-          <h1 className="text-lg font-semibold text-center flex-1">
-            Register information
-          </h1>
+          <h1 className={styles.title}>Register information</h1>
         </div>
       </div>
-      <div className="p-4 max-w-md mx-auto w-full flex-1">
-        {renderStepContent()}
-      </div>
+      <div className={styles.contentArea}>{renderStepContent()}</div>
 
       {showIdTypeModal && (
         <IdTypeSelectionModal
@@ -840,37 +1032,19 @@ export default function EkycScreen() {
           onClose={() => setShowIdTypeModal(false)}
         />
       )}
-      {isCameraOpen && (
-        <CameraCapture
-          onCapture={handleCapture}
-          onCancel={handleBackNavigation}
-          step={step}
-          idType={idType}
-        />
-      )}
       {showSubLimitFailureModal && (
         <FailureModal
-          onClose={() => {
-            setShowSubLimitFailureModal(false);
-            handleFullRetry();
-          }}
+          onClose={handleFullRetry}
           message="Failure! Your ID card/Passport has been registered with 5 phone numbers already. Please visit the nearest Metfone store to get support."
           buttonText="OK"
         />
       )}
       {viewState === "error" && detectionError && (
         <FailureModal
-          onClose={() => {
-            setViewState("reviewing");
-            setDetectionError(null);
-            setFrontImage("");
-          }}
+          onClose={handleFailureRetry}
           message={detectionError}
           buttonText="Try Again"
         />
-      )}
-      {showInstructionsModal && (
-        <FaceScanInstructionsModal onGetStarted={handleStartFaceScan} />
       )}
     </div>
   );

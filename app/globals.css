@@ -1,7 +1,19 @@
-@import "tailwindcss";
+:root {
+  --background: white;
+}
 
 :root {
-  --background: #ffffff;
+  --primary-color: #dc2626;
+  --primary-color-dark: #b91c1c;
+  --secondary-color: #f59e0b;
+  --background-color: #f3f4f6;
+  --card-background: #ffffff;
+  --text-primary: #1f2937;
+  --text-secondary: #6b7280;
+  --border-color: #e5e7eb;
+  --border-radius: 0.75rem;
+  --footer-height: 85px;
+  --horizontal-padding: 10px;
 }
 
 @theme inline {
@@ -17,6 +29,36 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* SCROLLBAR HIDING - Apply to all elements in this component */
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  visibility: hidden !important;
+}
+
+/* In your global CSS file */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  /* This is the magic rule */
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+p {
+  margin: 0;
+}
 
 input[type="range"].custom-slider {
   -webkit-appearance: none;
@@ -54,4 +96,12 @@ input[type="range"].custom-slider::-moz-range-thumb {
   /* gray-600 */
   /* Make ONLY the thumb clickable */
   pointer-events: auto;
+}
+
+body.modal-open {
+  /* Khóa vị trí và ngăn cuộn */
+  position: fixed;
+  width: 100%;
+  overflow-y: scroll;
+  /* Vẫn giữ thanh cuộn để tránh layout bị giật */
 }

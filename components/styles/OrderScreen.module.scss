@@ -1,0 +1,309 @@
+/* components/OrdersScreen.module.scss */
+
+/* ===== Main Screen: OrdersScreen ===== */
+
+.screenContainer {
+  min-height: 100vh;
+  background-color: #f3f4f6; // bg-gray-100
+}
+
+.header {
+  background-color: #dc2626; // bg-red-600
+  padding: 0.75rem 1rem;
+  color: white;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.headerContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.headerButton {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  &:hover {
+    opacity: 0.8;
+  }
+  .icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+.headerTitle {
+  font-size: 1.125rem; // text-lg
+  font-weight: 600; // font-semibold
+}
+
+.headerPlaceholder {
+  width: 1.5rem; // w-6
+}
+
+.mainContent {
+  padding: 1rem;
+}
+
+.filterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.totalCount {
+  font-weight: 600; // font-semibold
+  color: #374151; // text-gray-700
+}
+
+.filterButton {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #4b5563; // text-gray-600
+  background: none;
+  border: none;
+  cursor: pointer;
+  &:hover {
+    color: #111827; // hover:text-gray-900
+  }
+  .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+.orderList {
+  > *:not(:last-child) {
+    margin-bottom: 0.75rem; // space-y-3
+  }
+}
+
+.orderCard {
+  background-color: white;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); // shadow-sm
+  cursor: pointer;
+  transition: background-color 0.2s;
+  > *:not(:last-child) {
+    margin-bottom: 0.75rem;
+  }
+  &:hover {
+    background-color: #f9fafb; // hover:bg-gray-50
+  }
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  .phoneInfo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    .icon {
+      width: 2rem;
+      height: 2rem;
+      color: #eab308; // text-yellow-500
+    }
+    .phoneNumber {
+      font-weight: 600;
+      color: #1f2937;
+    }
+  }
+  .statusInfo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    .statusText {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    .statusDot {
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: 9999px;
+    }
+  }
+}
+
+.cardFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: 0.875rem;
+  .details {
+    .detailGroup {
+      display: flex;
+      gap: 1rem;
+      .detailItem {
+        .label {
+          font-size: 0.75rem;
+          color: #6b7280;
+        }
+        .value {
+          font-weight: 500;
+          color: #374151;
+        }
+      }
+    }
+    .expiredInfo {
+      margin-top: 0.25rem;
+    }
+  }
+  .qrButton {
+    background-color: #eab308;
+    color: white;
+    padding: 0.375rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    &:hover {
+      background-color: #ca8a04;
+    }
+  }
+}
+
+/* Status Colors */
+.statusSuccess { color: #22c55e; }
+.dotSuccess { background-color: #22c55e; }
+.statusFailed, .statusExpired { color: #ef4444; }
+.dotFailed, .dotExpired { background-color: #ef4444; }
+.statusWaiting { color: #3b82f6; }
+.dotWaiting { background-color: #3b82f6; }
+.statusUnknown { color: #6b7280; }
+.dotUnknown { background-color: #6b7280; }
+
+
+/* ===== Filter Modal ===== */
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 50;
+}
+
+.modalContainer {
+  background-color: white;
+  border-radius: 0.5rem;
+  max-width: 24rem;
+  width: 100%;
+}
+
+.modalHeader {
+  position: relative;
+  padding: 1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.datePickers {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.formGroup {
+  .label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #6b7280;
+    margin-bottom: 0.25rem;
+  }
+}
+
+.formInput, .formSelect {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+
+}
+
+.formSelect {
+  appearance: none;
+}
+
+.selectWrapper {
+  position: relative;
+  .icon {
+    width: 1rem;
+    height: 1rem;
+    color: #9ca3af;
+    position: absolute;
+    top: 50%;
+    right: 0.75rem;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+}
+
+.inputs {
+  > *:not(:last-child) {
+    margin-bottom: 0.75rem;
+  }
+}
+
+.closeButton {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  color: #9ca3af;
+  background: none;
+  border: none;
+  cursor: pointer;
+  &:hover {
+    color: #4b5563;
+  }
+  .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+.modalFooter {
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.button {
+  width: 100%;
+  padding: 0.75rem 0;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  &.clear {
+    background-color: #e5e7eb;
+    color: #374151;
+    &:hover {
+      background-color: #d1d5db;
+    }
+  }
+  &.search {
+    background-color: #dc2626;
+    color: white;
+    &:hover {
+      background-color: #b91c1c;
+    }
+  }
+}

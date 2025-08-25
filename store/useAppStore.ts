@@ -2,7 +2,36 @@ import { create } from 'zustand';
 import { PhoneNumber, Package, Order, User, EKYCData, DeviceCheck } from '@/types';
 import { mockPhoneNumbers, mockPackages, mockOrders } from '@/lib/mockData';
 
-type EkycStep = 'id_type' | 'front_photo' | 'back_photo' | 'portrait' | 'info_review' | 'verification' | 'complete';
+// Định nghĩa các bước eKYC chi tiết, khớp với EkycScreen
+type EkycStep =
+  | 'id_type'
+  | 'front_capture'
+  | 'front_review'
+  | 'back_capture'
+  | 'back_review'
+  | 'face_capture'
+  | 'face_review'
+  | 'info_review';
+
+// Định nghĩa kiểu dữ liệu cho quá trình eKYC đang diễn ra
+interface EkycProgress {
+  idType: 'id_card' | 'passport' | null;
+  frontImage: string;
+  backImage: string;
+  portraitImage: string;
+  detectedData: EKYCData['detectedData'] | null;
+  verificationResult: { success: boolean; match: boolean } | null;
+}
+
+// Giá trị ban đầu cho trạng thái eKYC, dùng để khởi tạo và reset
+const initialEkycProgress: EkycProgress = {
+  idType: null,
+  frontImage: '',
+  backImage: '',
+  portraitImage: '',
+  detectedData: null,
+  verificationResult: null,
+};
 
 interface AppState {
   // User and session
@@ -22,11 +51,13 @@ interface AppState {
   selectedOrder: Order | null;
   
   // EKYC
-  ekycData: EKYCData | null;
-  ekycStep: EkycStep;
+  ekycData: EKYCData | null; // Dữ liệu eKYC cuối cùng sau khi hoàn thành
+  ekycStep: EkycStep; // Bước hiện tại của quy trình eKYC
+  ekycProgress: EkycProgress; // Dữ liệu tạm thời trong quá trình eKYC
   
   // UI state
   currentScreen: 'home' | 'buy_esim' | 'search' | 'ekyc' | 'payment' | 'success' | 'orders' | 'order_detail';
+  paymentSource: string;
   isLoading: boolean;
   error: string | null;
   
@@ -47,8 +78,11 @@ interface AppState {
   
   setEkycData: (data: EKYCData | null) => void;
   setEkycStep: (step: EkycStep) => void;
+  updateEkycProgress: (data: Partial<EkycProgress>) => void; // Action để cập nhật dữ liệu eKYC tạm thời
+  resetEkycProgress: () => void; // Action để reset dữ liệu eKYC tạm thời
   
   setCurrentScreen: (screen: AppState['currentScreen']) => void;
+  setPaymentSource:(source:string)=> void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   
@@ -75,8 +109,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   
   ekycData: null,
   ekycStep: 'id_type',
+  ekycProgress: initialEkycProgress, // Khởi tạo state eKYC tạm thời
   
   currentScreen: 'home',
+  paymentSource: 'ekyc',
   isLoading: false,
   error: null,
   
@@ -110,7 +146,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   setEkycData: (data) => set({ ekycData: data }),
   setEkycStep: (step) => set({ ekycStep: step }),
   
+  updateEkycProgress: (data) => set((state) => ({
+    ekycProgress: { ...state.ekycProgress, ...data }
+  })),
+  resetEkycProgress: () => set({ ekycProgress: initialEkycProgress }),
+  
   setCurrentScreen: (screen) => set({ currentScreen: screen }),
+  setPaymentSource:(source:string)=>set({paymentSource:source}),
   setLoading: (loading) => set({ isLoading: loading }),
   setError: (error) => set({ error }),
   

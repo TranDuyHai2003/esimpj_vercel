@@ -4,15 +4,9 @@ import { useState, useEffect, useCallback } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { Order, OrderFilters } from "@/types";
 import { formatPhoneNumber } from "@/lib/utils";
-import {
-  ArrowLeft,
-  Filter,
-  X,
-  Cpu,
-  Calendar as CalendarIcon,
-  ChevronDown,
-} from "lucide-react";
+import { ArrowLeft, Filter, X, Cpu, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
+import styles from "./styles/OrderScreen.module.scss"; // Import SCSS module
 
 const initialFilterState: OrderFilters = {
   fromDate: new Date(new Date().setDate(new Date().getDate() - 7)),
@@ -45,43 +39,35 @@ const FilterModal = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/75 bg-opacity-60 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg max-w-sm w-full">
-        <div className="relative p-4 border-b border-gray-200">
-          <div className="grid grid-cols-2 gap-4 mb-3">
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">
-                From:
-              </label>
-              <div className="relative">
-                <input
-                  type="date"
-                  value={filters.fromDate.toISOString().split("T")[0]}
-                  onChange={(e) =>
-                    handleInputChange("fromDate", new Date(e.target.value))
-                  }
-                  className="w-full flex pl-3 pr-8 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-                />
-              </div>
+    <div className={styles.modalOverlay}>
+      <div className={styles.modalContainer}>
+        <div className={styles.modalHeader}>
+          <div className={styles.datePickers}>
+            <div className={styles.formGroup}>
+              <label className={styles.label}>From:</label>
+              <input
+                type="date"
+                value={filters.fromDate.toISOString().split("T")[0]}
+                onChange={(e) =>
+                  handleInputChange("fromDate", new Date(e.target.value))
+                }
+                className={styles.formInput}
+              />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">
-                To:
-              </label>
-              <div className="relative">
-                <input
-                  type="date"
-                  value={filters.toDate.toISOString().split("T")[0]}
-                  onChange={(e) =>
-                    handleInputChange("toDate", new Date(e.target.value))
-                  }
-                  className="w-full flex pl-3 pr-8 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-                />
-              </div>
+            <div className={styles.formGroup}>
+              <label className={styles.label}>To:</label>
+              <input
+                type="date"
+                value={filters.toDate.toISOString().split("T")[0]}
+                onChange={(e) =>
+                  handleInputChange("toDate", new Date(e.target.value))
+                }
+                className={styles.formInput}
+              />
             </div>
           </div>
-          <div className="space-y-3">
-            <div className="relative">
+          <div className={styles.inputs}>
+            <div className={styles.selectWrapper}>
               <select
                 value={filters.status || ""}
                 onChange={(e) =>
@@ -90,7 +76,7 @@ const FilterModal = ({
                     (e.target.value as Order["status"]) || undefined
                   )
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-red-500"
+                className={styles.formSelect}
               >
                 <option value="">Select status</option>
                 <option value="success">Success</option>
@@ -98,40 +84,37 @@ const FilterModal = ({
                 <option value="waiting_payment">Waiting for payment</option>
                 <option value="expired">Expired</option>
               </select>
-              <ChevronDown className="w-4 h-4 text-gray-400 absolute top-1/2 right-3 -translate-y-1/2" />
+              <ChevronDown className={styles.icon} />
             </div>
             <input
               type="text"
               value={filters.orderCode}
               onChange={(e) => handleInputChange("orderCode", e.target.value)}
               placeholder="Enter order code"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className={styles.formInput}
             />
             <input
               type="text"
               value={filters.phoneNumber}
               onChange={(e) => handleInputChange("phoneNumber", e.target.value)}
               placeholder="Enter phone number"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className={styles.formInput}
             />
           </div>
-          <button
-            onClick={onClose}
-            className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
-          >
-            <X className="w-5 h-5" />
+          <button onClick={onClose} className={styles.closeButton}>
+            <X className={styles.icon} />
           </button>
         </div>
-        <div className="p-4 grid grid-cols-2 gap-3">
+        <div className={styles.modalFooter}>
           <button
             onClick={handleClear}
-            className="w-full bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+            className={`${styles.button} ${styles.clear}`}
           >
             Clear
           </button>
           <button
             onClick={() => onApplyFilters(filters)}
-            className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700"
+            className={`${styles.button} ${styles.search}`}
           >
             Search
           </button>
@@ -143,7 +126,6 @@ const FilterModal = ({
 
 export default function OrdersScreen() {
   const { setCurrentScreen, orders, selectOrder } = useAppStore();
-
   const [filteredOrders, setFilteredOrders] = useState<Order[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<OrderFilters>(initialFilterState);
@@ -198,91 +180,103 @@ export default function OrdersScreen() {
       case "success":
         return {
           text: "Success",
-          color: "text-green-500",
-          dot: "bg-green-500",
+          color: styles.statusSuccess,
+          dot: styles.dotSuccess,
         };
       case "failed":
-        return { text: "Fail", color: "text-red-500", dot: "bg-red-500" };
+        return {
+          text: "Fail",
+          color: styles.statusFailed,
+          dot: styles.dotFailed,
+        };
       case "waiting_payment":
         return {
           text: "Waiting for payment",
-          color: "text-blue-500",
-          dot: "bg-blue-500",
+          color: styles.statusWaiting,
+          dot: styles.dotWaiting,
         };
       case "expired":
-        return { text: "Expired", color: "text-red-500", dot: "bg-red-500" };
+        return {
+          text: "Expired",
+          color: styles.statusExpired,
+          dot: styles.dotExpired,
+        };
       default:
-        return { text: "Unknown", color: "text-gray-500", dot: "bg-gray-500" };
+        return {
+          text: "Unknown",
+          color: styles.statusUnknown,
+          dot: styles.dotUnknown,
+        };
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <div className="bg-red-600 px-4 py-3 text-white sticky top-0 z-20">
-        <div className="flex items-center justify-between">
+    <div className={styles.screenContainer}>
+      <div className={styles.header}>
+        <div className={styles.headerContent}>
           <button
             onClick={() => setCurrentScreen("buy_esim")}
-            className="hover:opacity-80"
+            className={styles.headerButton}
           >
-            <ArrowLeft className="w-6 h-6" />
+            <ArrowLeft className={styles.icon} />
           </button>
-          <h1 className="text-lg font-semibold">My ordered</h1>
-          <div className="w-6 h-6"></div>
+          <h1 className={styles.headerTitle}>My ordered</h1>
+          <div className={styles.headerPlaceholder}></div>
         </div>
       </div>
 
-      <div className="p-4">
-        <div className="flex items-center justify-between mb-4">
-          <span className="font-semibold text-gray-700">
+      <div className={styles.mainContent}>
+        <div className={styles.filterBar}>
+          <span className={styles.totalCount}>
             Total: {filteredOrders.length}
           </span>
           <button
             onClick={() => setShowFilters(true)}
-            className="flex items-center space-x-2 text-gray-600 hover:text-gray-900"
+            className={styles.filterButton}
           >
             <span>Filter</span>
-            <Filter className="w-5 h-5" />
+            <Filter className={styles.icon} />
           </button>
         </div>
 
-        <div className="space-y-3">
+        <div className={styles.orderList}>
           {filteredOrders.map((order) => {
             const statusInfo = getStatusInfo(order.status);
             return (
               <div
                 key={order.id}
                 onClick={() => handleViewDetails(order)}
-                className="bg-white rounded-lg p-4 shadow-sm space-y-3 cursor-pointer hover:bg-gray-50 transition-colors"
+                className={styles.orderCard}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Cpu className="w-8 h-8 text-yellow-500" />
-                    <span className="font-semibold text-gray-800">
+                <div className={styles.cardHeader}>
+                  <div className={styles.phoneInfo}>
+                    <Cpu className={styles.icon} />
+                    <span className={styles.phoneNumber}>
                       {formatPhoneNumber(order.phoneNumber.number)}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`text-sm font-medium ${statusInfo.color}`}>
+                  <div className={styles.statusInfo}>
+                    <span
+                      className={`${styles.statusText} ${statusInfo.color}`}
+                    >
                       {statusInfo.text}
                     </span>
                     <div
-                      className={`w-2.5 h-2.5 rounded-full ${statusInfo.dot}`}
+                      className={`${styles.statusDot} ${statusInfo.dot}`}
                     ></div>
                   </div>
                 </div>
 
-                <div className="flex justify-between items-end text-sm">
-                  <div>
-                    <div className="flex gap-4">
-                      <div>
-                        <p className="text-xs text-gray-500">Order code</p>
-                        <p className="font-medium text-gray-700">
-                          {order.orderCode}
-                        </p>
+                <div className={styles.cardFooter}>
+                  <div className={styles.details}>
+                    <div className={styles.detailGroup}>
+                      <div className={styles.detailItem}>
+                        <p className={styles.label}>Order code</p>
+                        <p className={styles.value}>{order.orderCode}</p>
                       </div>
-                      <div>
-                        <p className="text-xs text-gray-500">Ordered date</p>
-                        <p className="font-medium text-gray-700">
+                      <div className={styles.detailItem}>
+                        <p className={styles.label}>Ordered date</p>
+                        <p className={styles.value}>
                           {new Date(order.createdAt).toLocaleTimeString(
                             "en-GB",
                             { hour: "2-digit", minute: "2-digit" }
@@ -297,9 +291,11 @@ export default function OrdersScreen() {
                     {(order.status === "waiting_payment" ||
                       order.status === "expired") &&
                       order.expiredAt && (
-                        <div className="mt-1">
-                          <p className="text-xs text-gray-500">Expired time</p>
-                          <p className="font-medium text-gray-700">
+                        <div
+                          className={`${styles.expiredInfo} ${styles.detailItem}`}
+                        >
+                          <p className={styles.label}>Expired time</p>
+                          <p className={styles.value}>
                             {new Date(order.expiredAt).toLocaleTimeString(
                               "en-GB",
                               { hour: "2-digit", minute: "2-digit" }
@@ -313,9 +309,7 @@ export default function OrdersScreen() {
                       )}
                   </div>
                   {order.status === "success" && (
-                    <button className="bg-yellow-500 text-white px-4 py-1.5 rounded-lg text-sm font-semibold hover:bg-yellow-600">
-                      Show QR Code
-                    </button>
+                    <button className={styles.qrButton}>Show QR Code</button>
                   )}
                 </div>
               </div>

@@ -1,0 +1,205 @@
+/* components/OrderDetailScreen.module.scss */
+
+.screenContainer {
+  min-height: 100vh;
+  background-color: #f3f4f6; // bg-gray-100
+}
+
+/* Header */
+.header {
+  background-color: #dc2626; // bg-red-600
+  padding: 0.75rem 1rem;
+  color: white;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.headerContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.headerButton {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  &:hover {
+    opacity: 0.8;
+  }
+  .icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+.headerTitle {
+  font-size: 1.125rem; // text-lg
+  font-weight: 600; // font-semibold
+}
+
+.headerPlaceholder {
+  width: 1.5rem; // w-6
+  height: 1.5rem; // h-6
+}
+
+/* Main Content */
+.mainContent {
+  padding: 1rem;
+  position: relative;
+}
+
+.card {
+  background-color: white;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-top: 20px;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); // shadow-sm
+}
+.cardHeaderLabel {
+  font-size: 0.75rem; /* Tương đương text-xs */
+  color: #6b7280;    /* Tương đương text-gray-500 */
+}
+
+.cardTopSection {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.userName {
+  padding-top: 5px;
+  font-weight: 700; // font-bold
+  font-size: 1.125rem; // text-lg
+  color: #1f2937; // text-gray-800
+  text-transform: uppercase;
+}
+
+.orderCode {
+  text-align: right;
+  .code {
+    font-size: 0.875rem;
+    color: #6b7280;
+  }
+}
+
+.helpButton {
+  position: absolute;
+  display: flex;
+  top:5px;
+  right: 5px;
+  align-items: center;
+  font-size: 0.75rem;
+  color: black;
+  margin-top: 0.25rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  &:hover {
+    color: black;
+  }
+  .icon {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+}
+
+.divider {
+  border-top: 1px dashed #d1d5db; // border-t border-dashed border-gray-300
+  margin: 1rem 0;
+}
+
+.detailsSection {
+  > *:not(:last-child) {
+    margin-bottom: 0.75rem; // space-y-3
+  }
+}
+
+.detailRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.875rem;
+  .label {
+    color: #6b7280; // text-gray-500
+  }
+  .value {
+    color: #1f2937; // text-gray-800
+    font-weight: 600; // font-semibold
+  }
+}
+
+/* Status Colors */
+.statusSuccess {
+  color: #22c55e !important; // text-green-500
+}
+.statusFailed,
+.statusExpired {
+  color: #ef4444 !important; // text-red-500
+}
+.statusWaiting {
+  color: #3b82f6 !important; // text-gray-800
+}
+.statusUnknown {
+  color: #6b7280 !important; // text-gray-500
+}
+
+/* QR Code Section */
+.qrSection {
+  margin-top: 1.5rem;
+  text-align: center;
+}
+
+.qrImage {
+  margin: 0 auto;
+  width: 12rem; // w-48
+  height: 12rem; // h-48
+  object-fit: contain;
+}
+
+.qrActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3rem; // space-x-12
+  margin-top: 1rem;
+}
+
+.qrActionButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #4b5563;
+  background: none;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  .icon {
+    width: 1.75rem; // w-7
+    height: 1.75rem; // h-7
+  }
+}
+
+/* Continue Button */
+.continueButtonContainer {
+  margin-top: 2rem;
+}
+
+.continueButton {
+  width: 100%;
+  background-color: #dc2626;
+  color: white;
+  padding: 0.75rem 0;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  &:hover {
+    background-color: #b91c1c;
+  }
+}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import ClipboardSearchIcon from "./icons/ClipboardSearchIcon";
+import ClipboardSearchIcon from "./public/icons/ClipboardSearchIcon";
+import styles from "./styles/DeviceCheckModal.module.scss"; // Import SCSS module
 
 interface DeviceCheckModalProps {
   isOpen: boolean;
@@ -10,7 +11,6 @@ interface DeviceCheckModalProps {
   onContinue: () => void;
 }
 
-// Hardcoded list of supported devices based on the image
 const supportedDevices = [
   { model: "iPhone X", devices: "Smartphones", version: "XS/X" },
   { model: "iPhone 11", devices: "Smartphones", version: "11/Pro/Promax" },
@@ -23,14 +23,31 @@ const supportedDevices = [
   { model: "iPad Air", devices: "Tablets", version: "4th generation" },
   { model: "iPad Pro", devices: "Tablets", version: "3rd generation" },
   { model: "Galaxy Tab S6", devices: "Tablets", version: "S6, S6 Lite" },
-  // Add more devices here if needed
 ];
 
 export default function DeviceCheckModal({
   isOpen,
   onContinue,
+  onClose,
 }: DeviceCheckModalProps) {
   const [searchTerm, setSearchTerm] = useState("");
+  useEffect(() => {
+    if (isOpen) {
+      // Lưu lại vị trí cuộn hiện tại
+      const scrollY = window.scrollY;
+
+      // Áp dụng style để khóa cuộn
+      document.body.classList.add("modal-open");
+      document.body.style.top = `-${scrollY}px`;
+
+      // Trả về hàm dọn dẹp để khôi phục khi modal đóng hoặc component unmount
+      return () => {
+        document.body.classList.remove("modal-open");
+        document.body.style.top = "";
+        window.scrollTo(0, scrollY); // Khôi phục lại vị trí cuộn
+      };
+    }
+  }, [isOpen]); // Chỉ chạy khi isOpen thay đổi
 
   if (!isOpen) return null;
 
@@ -39,54 +56,52 @@ export default function DeviceCheckModal({
   );
 
   return (
-    <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg max-w-sm w-full flex flex-col max-h-[80vh]">
-        <h3 className="text-lg font-semibold text-gray-900 text-center p-4 border-b border-gray-200">
-          Check eSIM supported devices
-        </h3>
+    <div
+      className={`${styles.modalOverlay} ${styles.overscrollContain}`}
+      onClick={onClose} // Khi click vào đây, gọi hàm onClose
+    >
+      {/* THAY ĐỔI 2: Ngăn sự kiện nổi bọt trên nội dung modal */}
+      <div
+        className={styles.modalContainer}
+        onClick={(e) => e.stopPropagation()} // Dừng sự kiện click tại đây
+      >
+        <h3 className={styles.header}>Check eSIM supported devices</h3>
 
-        {/* Search Input */}
-        <div className="p-4">
-          <div className="relative">
+        <div className={styles.searchWrapper}>
+          <div className={styles.searchInputContainer}>
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Enter model name"
-              className="w-full pl-4 pr-10 py-2 border border-gray-200 bg-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+              className={styles.searchInput}
             />
-            <Search className="w-5 h-5 text-gray-400 absolute top-1/2 right-3 -translate-y-1/2" />
+            <Search className={styles.searchIcon} />
           </div>
         </div>
 
-        {/* Content Area */}
-        <div className="flex-1 overflow-y-auto px-4">
+        <div className={styles.contentArea}>
           {filteredDevices.length > 0 ? (
-            // Device List Table
-            <div className="w-full text-sm">
-              <div className="flex  py-4 px-2 font-bold border-b-1 border-gray-400 ">
-                <div className="w-1/3 ">Model</div>
-                <div className="w-1/3">Devices</div>
-                <div className="w-1/3">Version</div>
+            <div className={styles.deviceTable}>
+              <div className={styles.tableHeader}>
+                <div className={styles.tableCell}>Model</div>
+                <div className={styles.tableCell}>Devices</div>
+                <div className={styles.tableCell}>Version</div>
               </div>
-              <div className="divide-y divide-gray-400">
+              <div className={styles.tableBody}>
                 {filteredDevices.map((device) => (
-                  <div
-                    key={device.model}
-                    className="flex px-2 py-4 items-center justify-around"
-                  >
-                    <div className="w-1/3 text-gray-800">{device.model}</div>
-                    <div className="w-1/3 ">{device.devices}</div>
-                    <div className="w-1/3 ">{device.version}</div>
+                  <div key={device.model} className={styles.tableRow}>
+                    <div className={styles.modelCell}>{device.model}</div>
+                    <div className={styles.tableCell}>{device.devices}</div>
+                    <div className={styles.tableCell}>{device.version}</div>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            // Not Found View
-            <div className="flex flex-col items-center justify-center text-center py-10">
-              <ClipboardSearchIcon className="w-16 h-16 text-gray-300 mb-4" />
-              <p className="text-gray-600">
+            <div className={styles.notFoundContainer}>
+              <ClipboardSearchIcon className={styles.notFoundIcon} />
+              <p className={styles.notFoundText}>
                 Your devices model is not available, it may does not support the
                 eSIM
               </p>
@@ -94,12 +109,8 @@ export default function DeviceCheckModal({
           )}
         </div>
 
-        {/* Action Button */}
-        <div className="p-4 w-40 m-auto">
-          <button
-            onClick={onContinue}
-            className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700 transition-colors"
-          >
+        <div className={styles.footer}>
+          <button onClick={onContinue} className={styles.actionButton}>
             OK
           </button>
         </div>

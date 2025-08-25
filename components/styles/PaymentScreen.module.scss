@@ -1,0 +1,492 @@
+/* Thay thế toàn bộ file cũ bằng file này */
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* ===== Main Screen Layout ===== */
+.screenContainer {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: white; // Nền xám mặc định
+}
+
+// THAY ĐỔI 1: Tạo một lớp riêng cho nền gradient
+.successBackground {
+  background-image: radial-gradient(circle at 50% 0, #e0f2fe 0%, #f9fafb 50%);
+}
+
+.header {
+  background-color: #b91c1c; 
+  color: white;
+  box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+  position: relative;
+  z-index: 10;
+}
+
+.headerContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.headerButton {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.headerTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.mainContent {
+  flex-grow: 1;
+  overflow-y: hidden; 
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+
+  .helpButton {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: none;
+  border: none;
+  color: black;
+  cursor: pointer;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  font-size: 0.875rem; // Cỡ chữ nhỏ (14px)
+  font-weight: 500; // Độ đậm vừa phải
+  
+  .icon {
+    width: 1rem; // Kích thước icon (16px)
+    height: 1rem;
+  }
+}
+
+// Bạn cũng cần một lớp giữ chỗ để căn giữa tiêu đề khi nút Help không hiển thị
+.headerSpacer {
+  width: 2.5rem; // Đảm bảo chiều rộng này đủ để cân bằng với nút back/help
+  // Chiều rộng có thể cần điều chỉnh một chút tùy thuộc vào kích thước thực tế của nút
+}
+
+}
+
+.contentWrapper {
+  max-width: 28rem;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.footer {
+  padding: 1.5rem;
+  padding-top: 0;
+}
+
+.footerWrapper {
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+/* ===== Step Content Styles ===== */
+
+/* --- Payment Info Step --- */
+.infoContainer {
+  background-color: white;
+  border-radius: 0.5rem;
+}
+
+.infoTitle {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.5rem;
+}
+
+.infoRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #e5e7eb;
+  .label {
+    color: #4b5563;
+  }
+  .value {
+    font-weight: 500;
+    color: #1f2937;
+  }
+}
+
+.totalPriceRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 1rem;
+  margin-top: 1rem;
+  .label {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #111827;
+  }
+  .value {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #22c55e;
+  }
+}
+
+/* --- Processing Step --- */
+.processingContainer {
+  text-align: center;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.loaderIcon {
+  width: 3rem;
+  height: 3rem;
+  color: #dc2626;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+.processingTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 0.5rem;
+}
+
+.processingText {
+  color: #4b5563;
+}
+
+/* --- Success Step --- */
+.successContainer {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-grow: 1;
+  padding: 0;
+}
+
+// Đặt đoạn mã này vào file /components/styles/PaymentScreen.module.scss
+
+
+.successIcon {
+  width: 4rem;
+  height: 4rem;
+  color: #22c55e;
+  margin: 0.5rem auto 0.75rem;
+}
+
+.successTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.successText {
+  color: #4b5563;
+  margin-bottom: 0.5rem;
+  max-width: 80%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.qrCodeWrapper {
+  width: 75%;
+  max-width: 16rem;
+  margin-left: auto;
+  margin-right: auto;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  background-color: white;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  .qrImage {
+    width: 100%;
+    height: auto;
+  }
+}
+
+.serialNumber {
+  color: #374151;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.actionsContainer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2rem;
+  margin-bottom: 1rem;
+}
+
+.actionButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #374151;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.2s;
+  .icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
+
+.infoBox {
+  padding: 0.75rem;
+  padding-bottom: 0;
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  text-align: left;
+  .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: #6b7280;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  p {
+    color: #4b5563;
+  }
+}
+
+/* ===== Footer Elements ===== */
+.accountInfo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  .details {
+    .logoWrapper {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      .logo {
+        width: 4rem;
+        height: 2rem;
+      }
+      .name {
+        font-weight: 600;
+      }
+    }
+    .accountName {
+      color: #4b5563;
+      font-size: 0.875rem;
+      margin-top: 0.25rem;
+    }
+    .accountNumber {
+      color: gray;
+      font-family: monospace;
+      font-size: 0.875rem;
+    }
+  }
+}
+
+.changeButton {
+  color: #dc2626;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  .icon {
+    width: 1rem;
+    height: 1rem;
+    margin-left: 0.25rem;
+  }
+}
+
+.payButton, .okButton {
+  width: 100%;
+  background-color: #b91c1c;
+  color: white;
+  padding: 0.75rem 0;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  font-size: 1.125rem;
+  &:hover {
+    background-color: #991b1b;
+  }
+}
+
+/* ===== Modal Styles ===== */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.modalBottom {
+  align-items: flex-end;
+}
+
+/* --- Failure Modal --- */
+.failureModalContainer {
+  background-color: white;
+  width: 100%;
+  max-width: 24rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+  padding: 1.5rem;
+  text-align: center;
+  animation: fade-in 0.3s ease-out;
+}
+
+.failureIcon {
+  width: 4rem;
+  height: 4rem;
+  color: #ef4444;
+  margin: 0 auto 1rem;
+}
+
+.failureTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.5rem;
+}
+
+.failureMessage {
+  color: #4b5563;
+  margin-bottom: 1.5rem;
+}
+
+.failureButton {
+  width: 100%;
+  background-color: #dc2626;
+  color: white;
+  padding: 0.75rem 0;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  &:hover {
+    background-color: #b91c1c;
+  }
+}
+
+/* --- Account Selection Modal --- */
+.accountModalBackdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+}
+
+.accountModalContainer {
+  position: relative;
+  background-color: white;
+  width: 100%;
+  max-width: 28rem;
+  border-top-left-radius: 1rem;
+  border-top-right-radius: 1rem;
+  box-shadow: 0 -10px 15px -3px rgba(0,0,0,0.1), 0 -4px 6px -4px rgba(0,0,0,0.1);
+  animation: slide-up 0.3s ease-out;
+  padding: 1rem;
+}
+
+.dragHandle {
+  width: 2.5rem;
+  height: 0.25rem;
+  background-color: #d1d5db;
+  border-radius: 9999px;
+  margin: 0 auto 1rem;
+}
+
+.accountModalTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 1rem;
+}
+
+.accountList {
+  max-height: 15rem;
+  overflow-y: auto;
+  > *:not(:last-child) {
+    margin-bottom: 0.75rem;
+  }
+}
+
+.accountItem {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem;
+  border-left: 8px solid;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  background-color: #f9fafb;
+}
+
+/* Account border colors */
+.borderRed { border-color: #f87171; }
+.borderGreen { border-color: #4ade80; }
+
+.accountItemDetails {
+  .name {
+    font-weight: 600;
+    color: #111827;
+  }
+  .number {
+    font-size: 0.875rem;
+    color: #6b7280;
+    font-family: monospace;
+  }
+}
